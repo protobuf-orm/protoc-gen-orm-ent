@@ -302,3 +302,78 @@ func TestWhatTheContractsDoNotHaveYetIsDerived(t *testing.T) {
 		})
 	}
 }
+
+// edges is t/edges.proto: Parent, whose `children` is the list side of
+// Child's `parent`, and Group, whose `members` is a list of its own kind with
+// no inverse.
+func edges() *pluginpb.CodeGeneratorRequest {
+	entity := func() *d.MessageOptions {
+		v := &d.MessageOptions{}
+		proto.SetExtension(v, ormpb.E_Message, ormpb.MessageOptions_builder{
+			Rpc: ormpb.RpcOptions_builder{Add: &ormpb.RpcAdd{}, Get: &ormpb.RpcGet{}}.Build(),
+		}.Build())
+		return v
+	}
+	key := func() *d.FieldDescriptorProto {
+		v := &d.FieldOptions{}
+		proto.SetExtension(v, ormpb.E_Field, ormpb.FieldOptions_builder{Key: proto.Bool(true)}.Build())
+		return &d.FieldDescriptorProto{Name: proto.String("id"), Number: proto.Int32(1), Type: d.FieldDescriptorProto_TYPE_STRING.Enum(), Options: v}
+	}
+	edge := func(name string, n int32, typ string, list bool, from *ormpb.Ref) *d.FieldDescriptorProto {
+		v := &d.FieldOptions{}
+		proto.SetExtension(v, ormpb.E_Edge, ormpb.EdgeOptions_builder{From: from, Nullable: proto.Bool(!list)}.Build())
+		label := d.FieldDescriptorProto_LABEL_OPTIONAL
+		if list {
+			label = d.FieldDescriptorProto_LABEL_REPEATED
+		}
+		return &d.FieldDescriptorProto{
+			Name: proto.String(name), Number: proto.Int32(n), Label: label.Enum(),
+			Type: d.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(typ), Options: v,
+		}
+	}
+
+	f := &d.FileDescriptorProto{
+		Name:    proto.String("t/edges.proto"),
+		Package: proto.String("t"),
+		Syntax:  proto.String("proto3"),
+		Options: &d.FileOptions{GoPackage: proto.String("example.com/t")},
+		MessageType: []*d.DescriptorProto{
+			{Name: proto.String("Parent"), Options: entity(), Field: []*d.FieldDescriptorProto{
+				key(),
+				edge("children", 2, ".t.Child", true, ormpb.Ref_builder{Name: "parent", Number: 2}.Build()),
+			}},
+			{Name: proto.String("Child"), Options: entity(), Field: []*d.FieldDescriptorProto{
+				key(),
+				edge("parent", 2, ".t.Parent", false, nil),
+			}},
+			{Name: proto.String("Group"), Options: entity(), Field: []*d.FieldDescriptorProto{
+				key(),
+				edge("members", 2, ".t.Group", true, nil),
+			}},
+		},
+	}
+	return &pluginpb.CodeGeneratorRequest{
+		FileToGenerate: []string{f.GetName()},
+		ProtoFile:      []*d.FileDescriptorProto{f},
+	}
+}
+
+// A list edge is refused, every one by name, before anything is written: no
+// form of one has built, and it was written as code that does not compile
+// and says nothing of why.
+func TestAListEdgeIsRefused(t *testing.T) {
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(edges())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = handler().Run(p)
+	want := "t.Parent.children is a list edge, and protoc-gen-orm-ent does not write one yet: declare the single side alone\n" +
+		"t.Group.members is a list edge, and protoc-gen-orm-ent does not write one yet: declare the single side alone"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
+	}
+	if n := len(p.Response().GetFile()); n != 0 {
+		t.Errorf("%d files were written", n)
+	}
+}
