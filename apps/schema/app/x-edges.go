@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
@@ -16,9 +17,34 @@ func xEdges(w *work.FileWork) {
 	for p := range w.Entity.Edges() {
 		name_edge := p.Name()
 		name_target := p.Target().Name()
-		if inv := p.Inverse(); inv == nil {
+		self := isSelfManyToOne(w.Entity, p)
+		switch inv := p.Inverse(); {
+		case self:
+			// ent's many-to-one between two rows of one table: the list side
+			// written `To`, and the edge the schema declares written `From`
+			// it. ent reads the foreign key's action and its name from the
+			// edge written `To`, so both go on the list side.
+			//
+			// Two statements and not ent's shorthand `To(...).From(...)`:
+			// the fork's loader copies the `To` side's storage key onto a
+			// `From` written in the same statement (entc/load/schema.go,
+			// `ne.StorageKey = ne.Ref.StorageKey`), and its generator then
+			// refuses a key said on both ("multiple storage-keys defined",
+			// entc/gen/type.go). Written apart, the `From` has none of its own.
+			w.Pf("		%s(%q, %s.Type)", edge.Ident("To"), inverseName(name_edge), name_target)
+			w.P(".")
+			fmt.Fprintf(w, "			StorageKey(%s(%q))", w.QualifiedGoIdent(edge.Ident("Symbol")), selfSymbol(w.Entity, name_edge))
+			if v := onDeleteOf(p); v != "" {
+				w.P(".")
+				fmt.Fprintf(w, "			Annotations(%s(%s))",
+					w.QualifiedGoIdent(work.PkgEntSql.Ident("OnDelete")),
+					w.QualifiedGoIdent(work.PkgEntSql.Ident(v)))
+			}
+			w.P(",")
+			w.Pf("		%s(%q, %s.Type).Ref(%q)", edge.Ident("From"), name_edge, name_target, inverseName(name_edge))
+		case inv == nil:
 			w.Pf("		%s(%q, %s.Type)", edge.Ident("To"), name_edge, name_target)
-		} else {
+		default:
 			name_inv := inv.FullName().Name()
 			w.Pf("		%s(%q, %s.Type).Ref(%q)", edge.Ident("From"), name_edge, name_target, name_inv)
 		}
@@ -41,7 +67,7 @@ func xEdges(w *work.FileWork) {
 			w.P(".")
 			fmt.Fprint(w, "			Immutable()")
 		}
-		if v := onDeleteOf(p); v != "" {
+		if v := onDeleteOf(p); v != "" && !self {
 			w.P(".")
 			fmt.Fprintf(w, "			Annotations(%s(%s))",
 				w.QualifiedGoIdent(work.PkgEntSql.Ident("OnDelete")),
@@ -52,6 +78,77 @@ func xEdges(w *work.FileWork) {
 	w.P("	}")
 	w.P("}")
 	w.P("")
+}
+
+// isSelfManyToOne reports whether `p`, an edge of `e`, is a single edge to `e`
+// itself that nothing pairs with: no inverse declared on it, and no edge
+// declared `from` it.
+//
+// The schema means by it what the same edge to another entity means, many
+// rows naming one. ent has no one-sided form of that between two rows of one
+// table: a unique `To` edge to its own type with no back-reference is its
+// one-to-one ("spouse"), whose column is UNIQUE and which writes the row it
+// names as well. So such an edge is written as ent's two-sided form, the list
+// side named by [inverseName]. Nothing but ent's own code knows that side:
+// every server, conversion and select walks the proto graph, which has no such
+// edge.
+//
+// A single edge paired with another single edge is a one-to-one the schema
+// declares, and one paired with a list is already ent's many-to-one; both are
+// written as they are declared.
+func isSelfManyToOne(e graph.Entity, p graph.Edge) bool {
+	return !p.IsList() &&
+		p.Target().FullName() == e.FullName() &&
+		p.Inverse() == nil &&
+		p.Reverse() == nil
+}
+
+// inverseName is the name of the list side ent is given for an edge for which
+// [isSelfManyToOne] holds.
+func inverseName(edge string) string {
+	return edge + "_inverse"
+}
+
+// selfSymbol is the name of the foreign key of `edge`, an edge of `e` for which
+// [isSelfManyToOne] holds: the name ent gives the key of the same edge written
+// one-sided toward another entity, `<table>_<ref table>_<edge>` (the fork's
+// unexported fkSymbol), both tables here being `e`'s.
+//
+// The list side is this generator's device, and nothing a database shows is
+// named after it: left to itself ent would name the key after the edge written
+// `To`, `<table>_<table>_<edge>_inverse`. The name is written whole; a name too
+// long for the database is shortened by the fork when the migration runs
+// (Atlas.symbol), as every other symbol is, whether ent made it up or a
+// schema gave it.
+func selfSymbol(e graph.Entity, edge string) string {
+	t := work.TableOf(e)
+	return t + "_" + t + "_" + edge
+}
+
+// refuseInverseNames refuses an entity that already has a field or an edge of
+// the name [inverseName] gives the list side of one of its edges: ent would
+// refuse the schema, or the name would mean two things.
+func refuseInverseNames(e graph.Entity) error {
+	errs := []error{}
+	for p := range e.Edges() {
+		if !isSelfManyToOne(e, p) {
+			continue
+		}
+		name := inverseName(p.Name())
+		for q := range e.Props() {
+			if q.Name() != name {
+				continue
+			}
+			kind := "a field"
+			if _, ok := q.(graph.Edge); ok {
+				kind = "an edge"
+			}
+			errs = append(errs, fmt.Errorf(
+				"%s is an edge to its own kind with no inverse, which protoc-gen-orm-ent writes with a list side named %s, and %s has %s of that name",
+				p.FullName(), name, e.FullName(), kind))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // onDeleteOf is the entsql action for the foreign key of the ent edge `p` is
@@ -65,7 +162,10 @@ func xEdges(w *work.FileWork) {
 // of a many-to-one declared from its list, or the side of a one-to-one
 // written from the other -- ent reads the action from the edge it is written
 // from, the Reverse of the one written `To` here. An edge written `From`
-// carries nothing: ent would not read it there.
+// carries nothing: ent would not read it there. The one exception in form is
+// an edge [isSelfManyToOne] holds for: it holds the key and says the action
+// itself, and is written `From` a list side written `To` just before it,
+// which is where it is put.
 func onDeleteOf(p graph.Edge) string {
 	if p.Inverse() != nil {
 		return ""

@@ -2,15 +2,18 @@ package app
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
+	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 	d "google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/pluginpb"
 )
 
 func entityOpts() *d.MessageOptions {
@@ -128,5 +131,198 @@ func TestOnDeleteOf(t *testing.T) {
 		if got := onDeleteOf(edge(c.entity, c.edge)); got != c.want {
 			t.Errorf("%s.%s: %q, want %q", c.entity, c.edge, got, c.want)
 		}
+	}
+}
+
+// schemaOf is the ent schema the app writes for one file, package `t`, of the
+// messages given, or the error it refuses them with.
+func schemaOf(t *testing.T, msgs ...*d.DescriptorProto) (string, error) {
+	t.Helper()
+	f := &d.FileDescriptorProto{
+		Name:        proto.String("t/t.proto"),
+		Package:     proto.String("t"),
+		Syntax:      proto.String("proto3"),
+		Options:     &d.FileOptions{GoPackage: proto.String("example.com/t")},
+		MessageType: msgs,
+	}
+	p, err := protogen.Options{}.New(&pluginpb.CodeGeneratorRequest{
+		FileToGenerate: []string{f.GetName()},
+		ProtoFile:      []*d.FileDescriptorProto{f},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	g := graph.NewGraph()
+	for _, f := range p.Files {
+		if err := graph.Parse(context.Background(), g, f.Desc); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	a, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Run(context.Background(), p, g); err != nil {
+		return "", err
+	}
+	res := p.Response()
+	if res.GetError() != "" {
+		t.Fatal(res.GetError())
+	}
+	for _, v := range res.GetFile() {
+		if strings.HasSuffix(v.GetName(), ".go") {
+			return v.GetContent(), nil
+		}
+	}
+	t.Fatal("no schema written")
+	return "", nil
+}
+
+// edgesOf is the body of the Edges method the schema `src` gives `entity`.
+func edgesOf(t *testing.T, src string, entity string) string {
+	t.Helper()
+	head := "func (" + entity + ") Edges() []ent.Edge {\n\treturn []ent.Edge{\n"
+	i := strings.Index(src, head)
+	if i < 0 {
+		t.Fatalf("no Edges for %s in\n%s", entity, src)
+	}
+	body := src[i+len(head):]
+	return body[:strings.Index(body, "\t}\n}")]
+}
+
+func entity(name string, fields ...*d.FieldDescriptorProto) *d.DescriptorProto {
+	return &d.DescriptorProto{Name: proto.String(name), Options: entityOpts(), Field: append([]*d.FieldDescriptorProto{keyField()}, fields...)}
+}
+
+// A single edge to an entity's own kind with no inverse is many-to-one, as the
+// same edge to another entity is. ent has no one-sided form of that between
+// two rows of one table (a unique `To` to its own type is its one-to-one), so
+// it is written as ent's two-sided form, the list side named after the edge.
+// Every other edge is written as it was.
+func TestEdgesWritten(t *testing.T) {
+	t.Run("a single edge to its own kind with no inverse", func(t *testing.T) {
+		src, err := schemaOf(t, entity("Part",
+			edgeField("follows", 2, "Part", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true)}.Build()),
+			edgeField("replaces", 3, "Part", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true), Immutable: proto.Bool(true)}.Build()),
+			edgeField("within", 4, "Part", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true), OnDelete: ormpb.OnDelete_ON_DELETE_RESTRICT.Enum()}.Build()),
+			edgeField("origin", 5, "Part", false, ormpb.EdgeOptions_builder{}.Build()),
+		))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "" +
+			"\t\tedge.To(\"follows_inverse\", Part.Type).\n" +
+			"\t\t\tStorageKey(edge.Symbol(\"part_part_follows\")),\n" +
+			"\t\tedge.From(\"follows\", Part.Type).Ref(\"follows_inverse\").\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"follows_id\"),\n" +
+			"\t\tedge.To(\"replaces_inverse\", Part.Type).\n" +
+			"\t\t\tStorageKey(edge.Symbol(\"part_part_replaces\")),\n" +
+			"\t\tedge.From(\"replaces\", Part.Type).Ref(\"replaces_inverse\").\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"replaces_id\").\n" +
+			"\t\t\tImmutable(),\n" +
+			"\t\tedge.To(\"within_inverse\", Part.Type).\n" +
+			"\t\t\tStorageKey(edge.Symbol(\"part_part_within\")).\n" +
+			"\t\t\tAnnotations(entsql.OnDelete(entsql.Restrict)),\n" +
+			"\t\tedge.From(\"within\", Part.Type).Ref(\"within_inverse\").\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"within_id\"),\n" +
+			"\t\tedge.To(\"origin_inverse\", Part.Type).\n" +
+			"\t\t\tStorageKey(edge.Symbol(\"part_part_origin\")),\n" +
+			"\t\tedge.From(\"origin\", Part.Type).Ref(\"origin_inverse\").\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"origin_id\").\n" +
+			"\t\t\tRequired(),\n"
+		if got := edgesOf(t, src, "Part"); got != want {
+			t.Errorf("got\n%s\nwant\n%s", got, want)
+		}
+	})
+
+	t.Run("the same edge to another entity", func(t *testing.T) {
+		src, err := schemaOf(t,
+			entity("Target"),
+			entity("Part",
+				edgeField("follows", 2, "Target", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true)}.Build()),
+				edgeField("replaces", 3, "Target", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true), Immutable: proto.Bool(true)}.Build()),
+				edgeField("within", 4, "Target", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true), OnDelete: ormpb.OnDelete_ON_DELETE_RESTRICT.Enum()}.Build()),
+			),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "" +
+			"\t\tedge.To(\"follows\", Target.Type).\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"follows_id\"),\n" +
+			"\t\tedge.To(\"replaces\", Target.Type).\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"replaces_id\").\n" +
+			"\t\t\tImmutable(),\n" +
+			"\t\tedge.To(\"within\", Target.Type).\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"within_id\").\n" +
+			"\t\t\tAnnotations(entsql.OnDelete(entsql.Restrict)),\n"
+		if got := edgesOf(t, src, "Part"); got != want {
+			t.Errorf("got\n%s\nwant\n%s", got, want)
+		}
+	})
+
+	// A one-to-one the schema declares, both sides on one entity: it is what
+	// ent's unique pair says, and is written as before.
+	t.Run("a single edge to its own kind with a single inverse", func(t *testing.T) {
+		src, err := schemaOf(t, entity("Node",
+			edgeField("next", 2, "Node", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true)}.Build()),
+			edgeField("prev", 3, "Node", false, ormpb.EdgeOptions_builder{From: from("next", 2), Nullable: proto.Bool(true)}.Build()),
+		))
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := "" +
+			"\t\tedge.To(\"next\", Node.Type).\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"next_id\"),\n" +
+			"\t\tedge.From(\"prev\", Node.Type).Ref(\"next\").\n" +
+			"\t\t\tUnique().\n" +
+			"\t\t\tField(\"prev_id\"),\n"
+		if got := edgesOf(t, src, "Node"); got != want {
+			t.Errorf("got\n%s\nwant\n%s", got, want)
+		}
+	})
+}
+
+// The list side's name is the edge's with `_inverse`, and an entity that has
+// something of that name already is refused, by name, rather than given a
+// schema ent rejects or one whose names mean two things.
+func TestEdgeInverseNameTaken(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		taken *d.FieldDescriptorProto
+		want  string
+	}{
+		{
+			"a field",
+			&d.FieldDescriptorProto{Name: proto.String("follows_inverse"), Number: proto.Int32(9), Type: d.FieldDescriptorProto_TYPE_STRING.Enum()},
+			"t.Part.follows is an edge to its own kind with no inverse, which protoc-gen-orm-ent writes with a list side named follows_inverse, and t.Part has a field of that name",
+		},
+		{
+			"an edge",
+			edgeField("follows_inverse", 9, "Part", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true)}.Build()),
+			"t.Part.follows is an edge to its own kind with no inverse, which protoc-gen-orm-ent writes with a list side named follows_inverse, and t.Part has an edge of that name",
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, err := schemaOf(t, entity("Part",
+				edgeField("follows", 2, "Part", false, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true)}.Build()),
+				c.taken,
+			))
+			if err == nil {
+				t.Fatal("generated a schema whose list side has a name already taken")
+			}
+			if got := err.Error(); !strings.Contains(got, c.want) {
+				t.Errorf("got  %q\nwant it to say %q", got, c.want)
+			}
+		})
 	}
 }

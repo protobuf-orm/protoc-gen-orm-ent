@@ -16,6 +16,7 @@ import (
 	mapfield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/mapfield"
 	messagefield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/messagefield"
 	note "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/note"
+	part "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/part"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
 	seat "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/seat"
 	shelf "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shelf"
@@ -520,6 +521,8 @@ func WithAdmission(check Admission, entities ...string) Option {
 		a.methods["/apptest.ListFieldService"] = "apptest.ListField"
 		a.types["Note"] = "apptest.Note"
 		a.methods["/apptest.NoteService"] = "apptest.Note"
+		a.types["Part"] = "apptest.Part"
+		a.methods["/apptest.PartService"] = "apptest.Part"
 		a.types["Tenant"] = "apptest.Tenant"
 		a.methods["/apptest.TenantService"] = "apptest.Tenant"
 		a.types["User"] = "apptest.User"
@@ -685,6 +688,7 @@ type Scope interface {
 	MapFieldScope(ctx context.Context) (predicate.MapField, error)
 	ListFieldScope(ctx context.Context) (predicate.ListField, error)
 	NoteScope(ctx context.Context) (predicate.Note, error)
+	PartScope(ctx context.Context) (predicate.Part, error)
 	TenantScope(ctx context.Context) (predicate.Tenant, error)
 	UserScope(ctx context.Context) (predicate.User, error)
 	SeatScope(ctx context.Context) (predicate.Seat, error)
@@ -720,6 +724,9 @@ func (Unscoped) ListFieldScope(_ context.Context) (predicate.ListField, error) {
 	return nil, nil
 }
 func (Unscoped) NoteScope(_ context.Context) (predicate.Note, error) {
+	return nil, nil
+}
+func (Unscoped) PartScope(_ context.Context) (predicate.Part, error) {
 	return nil, nil
 }
 func (Unscoped) TenantScope(_ context.Context) (predicate.Tenant, error) {
@@ -864,6 +871,26 @@ func (ss Scopes) NoteScope(ctx context.Context) (predicate.Note, error) {
 	}
 
 	return note.And(ps...), nil
+}
+
+func (ss Scopes) PartScope(ctx context.Context) (predicate.Part, error) {
+	ps := make([]predicate.Part, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.PartScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return part.And(ps...), nil
 }
 
 func (ss Scopes) TenantScope(ctx context.Context) (predicate.Tenant, error) {
@@ -1262,6 +1289,7 @@ func (s Server) ListField() apptest.ListFieldServiceServer {
 	return ListFieldServiceServer{Store: s.Store}
 }
 func (s Server) Note() apptest.NoteServiceServer     { return NoteServiceServer{Store: s.Store} }
+func (s Server) Part() apptest.PartServiceServer     { return PartServiceServer{Store: s.Store} }
 func (s Server) Tenant() apptest.TenantServiceServer { return TenantServiceServer{Store: s.Store} }
 func (s Server) User() apptest.UserServiceServer     { return UserServiceServer{Store: s.Store} }
 func (s Server) Seat() apptest.SeatServiceServer     { return SeatServiceServer{Store: s.Store} }
