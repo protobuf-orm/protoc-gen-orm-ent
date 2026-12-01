@@ -37,13 +37,15 @@ func (w *fileWork) xApply() {
 	// Saying so here keeps that difference at the RPC boundary rather than
 	// inside the one path both of them run.
 	w.P(" if s.admission!=nil {ctx=request(ctx,req)}")
-	w.P("	if !req.HasPatch() {")
+	fs := w.Root.Fields
+	req := w.contract("ApplyRequest")
+	w.P("	if !req.", fs.Has(req, "patch"), "() {")
 	w.Pf("		return nil, %s(%s, \"%%s\", %s)",
 		w.QualifiedGoIdent(work.PkgGrpcStatus.Ident("Errorf")),
 		w.QualifiedGoIdent(work.PkgGrpcCodes.Ident("InvalidArgument")),
 		w.QualifiedGoIdent(work.PkgOrmPatch.Ident("ErrNoPatch")))
 	w.P("	}")
-	w.P("	return s.apply(ctx, req.GetRef(), req.GetPatch(), ",
+	w.P("	return s.apply(ctx, req.", fs.Get(req, "ref"), "(), req.", fs.Get(req, "patch"), "(), ",
 		w.Src.GoImportPath.Ident(name_x+"Service_Apply_FullMethodName"), ")")
 	w.P("}")
 	w.P("")
@@ -143,7 +145,7 @@ func (w *fileWork) xApplyPath() {
 	w.P("	}")
 	w.P("	at := &", w.Src.GoImportPath.Ident(name_x+"Ref"), "{}")
 	key := w.Entity.Key()
-	w.P("	at.Set", work.Name(key.Name()).Go(), "(", w.xKeyGoValue("k", key), ")")
+	w.P("	at.", w.Root.Fields.Set(w.contract("Ref"), key.Name()), "(", w.xKeyGoValue("k", key), ")")
 	// The scope is folded into the key rather than checked before it. Every
 	// statement below runs through this predicate -- the write, the existence
 	// question a document of nothing but tests asks, and the one that explains

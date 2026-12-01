@@ -12,6 +12,8 @@ import (
 func xProto(w *work.FileWork) {
 	w.P("func (e *", w.Ident.GoName, ") Proto() *", w.Ident, "{")
 	w.P("	x := &", w.Ident, "{}")
+	fs := w.Root.Fields
+	msg := w.Entity.FullName()
 	for p := range w.Entity.Props() {
 		name := work.Name(p.Name())
 
@@ -46,14 +48,14 @@ func xProto(w *work.FileWork) {
 					v = fmt.Sprintf("%s(%s)", w.QualifiedGoIdent(work.PkgProtoTimestamp.Ident("New")), v)
 				}
 			}
-			w.P("	x.Set", name.Go(), "(", v, ")")
+			w.P("	x.", fs.Set(msg, p.Name()), "(", v, ")")
 			if is_nillable {
 				w.P("	}")
 			}
 
 		case graph.Edge:
 			w.P("	if v := e.Edges.", name.Ent(), "; v != nil {")
-			w.P("		x.Set", name.Go(), "(v.Proto())")
+			w.P("		x.", fs.Set(msg, p.Name()), "(v.Proto())")
 
 			// And when nobody loaded it, the key -- which this row is holding
 			// either way, in the column the edge is kept in.
@@ -83,8 +85,8 @@ func xProto(w *work.FileWork) {
 
 				w.P("	} else if v := e.", work.EdgeFieldGo(p.Name()), "; v != ", zero, " {")
 				w.P("		r := &", w.Root.Ident(to), "{}")
-				w.P("		r.Set", work.Name(key.Name()).Go(), "(", v, ")")
-				w.P("		x.Set", name.Go(), "(r)")
+				w.P("		r.", fs.Set(to.FullName(), key.Name()), "(", v, ")")
+				w.P("		x.", fs.Set(msg, p.Name()), "(r)")
 			}
 
 			w.P("	}")

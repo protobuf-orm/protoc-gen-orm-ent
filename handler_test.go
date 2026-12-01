@@ -53,7 +53,7 @@ func request(t *testing.T, rpc *ormpb.RpcOptions) *pluginpb.CodeGeneratorRequest
 
 func run(t *testing.T, rpc *ormpb.RpcOptions) error {
 	t.Helper()
-	p, err := protogen.Options{}.New(request(t, rpc))
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(request(t, rpc))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,6 +109,15 @@ func TestAddAndEraseWithoutGetAreNot(t *testing.T) {
 func schema(t *testing.T, files map[string][]string) *protogen.Plugin {
 	t.Helper()
 
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(schemaRequest(files))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
+}
+
+// schemaRequest is the request [schema] makes a plugin of.
+func schemaRequest(files map[string][]string) *pluginpb.CodeGeneratorRequest {
 	req := &pluginpb.CodeGeneratorRequest{}
 	for _, file := range slices.Sorted(maps.Keys(files)) {
 		f := &d.FileDescriptorProto{
@@ -136,11 +145,7 @@ func schema(t *testing.T, files map[string][]string) *protogen.Plugin {
 		req.ProtoFile = append(req.ProtoFile, f)
 	}
 
-	p, err := protogen.Options{}.New(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return p
+	return req
 }
 
 // An entity named after a field or a method of the generated Store or Server
@@ -192,5 +197,108 @@ func TestAFileWhoseServerIsTheStoresIsRefused(t *testing.T) {
 
 	if err := handler().Run(schema(t, map[string][]string{"note.proto": {"Note"}, "stores.proto": {"Shelf"}})); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// contracts is t/x_svc.proto: the service of t.Note and the messages a server
+// of an entity with add, get and erase asks about -- but for the field
+// `build` of its AddRequest when `noBuild`, and for its EraseResponse when
+// `noErase`: the contract as a run before the schema changed wrote it.
+func contracts(noBuild, noErase bool) *d.FileDescriptorProto {
+	str := d.FieldDescriptorProto_TYPE_STRING.Enum()
+	msg := func(name, typ string, n int32) *d.FieldDescriptorProto {
+		return &d.FieldDescriptorProto{Name: proto.String(name), Number: proto.Int32(n), Type: d.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(typ)}
+	}
+	add := &d.DescriptorProto{Name: proto.String("NoteAddRequest"), Field: []*d.FieldDescriptorProto{{Name: proto.String("id"), Number: proto.Int32(1), Type: str}}}
+	if !noBuild {
+		add.Field = append(add.Field, &d.FieldDescriptorProto{Name: proto.String("build"), Number: proto.Int32(2), Type: str})
+	}
+	f := &d.FileDescriptorProto{
+		Name:       proto.String("t/x_svc.proto"),
+		Package:    proto.String("t"),
+		Syntax:     proto.String("proto3"),
+		Dependency: []string{"t/x.proto"},
+		Options:    &d.FileOptions{GoPackage: proto.String("example.com/t")},
+		Service:    []*d.ServiceDescriptorProto{{Name: proto.String("NoteService")}},
+		MessageType: []*d.DescriptorProto{
+			add,
+			{
+				Name:      proto.String("NoteRef"),
+				Field:     []*d.FieldDescriptorProto{{Name: proto.String("id"), Number: proto.Int32(1), Type: str, OneofIndex: proto.Int32(0)}},
+				OneofDecl: []*d.OneofDescriptorProto{{Name: proto.String("key")}},
+			},
+			{Name: proto.String("NoteSelect"), Field: []*d.FieldDescriptorProto{{Name: proto.String("all"), Number: proto.Int32(1), Type: d.FieldDescriptorProto_TYPE_BOOL.Enum()}}},
+			{Name: proto.String("NoteGetRequest"), Field: []*d.FieldDescriptorProto{msg("ref", ".t.NoteRef", 1), msg("select", ".t.NoteSelect", 2)}},
+		},
+	}
+	if !noErase {
+		f.MessageType = append(f.MessageType, &d.DescriptorProto{
+			Name:  proto.String("NoteEraseResponse"),
+			Field: []*d.FieldDescriptorProto{{Name: proto.String("erased"), Number: proto.Int32(1), Type: d.FieldDescriptorProto_TYPE_BOOL.Enum()}},
+		})
+	}
+	return f
+}
+
+// generate runs the plugin over t/x.proto, declaring Note with a field
+// `build`, and the contracts `svc` if there are any, and answers with the
+// server written for it.
+func generate(t *testing.T, svc *d.FileDescriptorProto) (string, error) {
+	t.Helper()
+
+	req := schemaRequest(map[string][]string{"x.proto": {"Note"}})
+	note := req.ProtoFile[0].MessageType[0]
+	note.Field = append(note.Field, &d.FieldDescriptorProto{
+		Name: proto.String("build"), Number: proto.Int32(2), Type: d.FieldDescriptorProto_TYPE_STRING.Enum(),
+	})
+	if svc != nil {
+		req.FileToGenerate = append(req.FileToGenerate, svc.GetName())
+		req.ProtoFile = append(req.ProtoFile, svc)
+	}
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := handler().Run(p); err != nil {
+		return "", err
+	}
+
+	for _, f := range p.Response().GetFile() {
+		if f.GetName() == "example.com/t/server/bare/x.g.go" {
+			return f.GetContent(), nil
+		}
+	}
+	t.Fatal("no server was written for Note")
+	return "", nil
+}
+
+// The contracts are written by one run and compiled by the next, so the
+// first run after a schema changed reads them as they were, or not at all.
+// What it cannot find there is written with the name derived from the proto
+// name, as it always was, and nothing fails: failing there stopped the run
+// that would have rewritten the contract, and every run after it. The next
+// run, which reads the new contract, writes the name protoc-gen-go gave.
+func TestWhatTheContractsDoNotHaveYetIsDerived(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		svc  *d.FileDescriptorProto
+		want []string
+	}{
+		{"no contracts", nil, []string{"req.GetBuild()", "res.SetErased(", "req.GetSelect()"}},
+		{"no field", contracts(true, false), []string{"req.GetBuild()", "res.SetErased("}},
+		{"no message", contracts(false, true), []string{"req.GetBuild_()", "res.SetErased("}},
+		{"all of it", contracts(false, false), []string{"req.GetBuild_()", "res.SetErased("}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			src, err := generate(t, c.svc)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range c.want {
+				if !strings.Contains(src, want) {
+					t.Errorf("the server does not say %s", want)
+				}
+			}
+		})
 	}
 }

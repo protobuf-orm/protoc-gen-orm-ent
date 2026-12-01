@@ -147,7 +147,7 @@ func (w *fileWork) xErase() {
 	// magic link -- is spent by erasing it, and this is the only place that can
 	// say whether **this** call is the one that spent it.
 	w.P("	res := &", w.Src.GoImportPath.Ident(name+"EraseResponse"), "{}")
-	w.P("	res.SetErased(n > 0)")
+	w.P("	res.", w.Root.Fields.Set(w.contract("EraseResponse"), "erased"), "(n > 0)")
 	w.P("")
 	w.P("	return res, nil")
 	w.P("}")

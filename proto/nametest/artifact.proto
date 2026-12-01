@@ -1,0 +1,45 @@
+edition = "2023";
+
+package nametest;
+
+import "nametest/record.proto";
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// Artifact has fields whose accessors protoc-gen-go does not call what their
+// names in CamelCase would: `build` is `GetBuild_`, `SetBuild_` and `Build_` in
+// the builder, since `Build` is the builder's own method; and `label` and
+// `get_label` are the pair whose accessors meet each other's names, which the
+// hybrid API answers with an underscore inside (`Get_Label`).
+message Artifact {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  // Unique by an index, so that a reference may name an Artifact by it.
+  string build = 2;
+  string label = 3 [(orm.field) = {default: ""}];
+  string get_label = 4 [(orm.field) = {default: ""}];
+
+  Request request = 5 [(orm.edge) = {nullable: true}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}
+    indexes: [
+      {
+        name: "build"
+        refs: [
+          {
+            name: "build"
+            number: 2
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}

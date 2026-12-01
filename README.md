@@ -501,6 +501,19 @@ plugins:
       - ent.namer=ent/{{ .Name }}.go
 ```
 
+The servers call the accessors protoc-gen-go wrote for each field, asked of
+protogen rather than spelled from the field's name: a field named `build` is
+`GetBuild_` and `Build_` in a builder. What protogen answers depends on the API
+the messages were generated with, which is protoc-gen-go's option; this plugin
+takes it to be the opaque API, and is told otherwise the way protoc-gen-go is,
+by `default_api_level` (or `apilevelM<file>`) among its own options.
+
+The service contracts are written by one `buf generate` and compiled by the
+next, so the first run after a schema changes reads them as they were: a field,
+a verb or an entity just added is not in them yet. What is not there is written
+with the name its CamelCase gives, as before names were asked, and the second
+run, which reads the new contracts, writes protoc-gen-go's. Run it twice.
+
 After `buf generate`, run `ent generate` over the produced `schema/` package to
 materialize the ent runtime. It needs two features:
 
@@ -520,6 +533,7 @@ Options:
 | ------------ | -------------------- | --------------------------------------------- |
 | `ent.namer`  | `ent/{{ .Name }}.go` | template for the proto↔ent helper filename.   |
 | `ent.client` | `orm.g.go`           | filename, beside those, for what is about the package rather than an entity. |
+| `default_api_level` | `API_OPAQUE` | the API protoc-gen-go generated the messages with (`API_OPEN`, `API_HYBRID`, `API_OPAQUE`), which decides what their accessors are called; give it as protoc-gen-go is given it. `apilevelM<file>=<level>` says it of one file. |
 
 ## Structure
 
