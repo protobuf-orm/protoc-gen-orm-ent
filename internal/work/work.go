@@ -1,8 +1,6 @@
 package work
 
 import (
-	"fmt"
-
 	"github.com/protobuf-orm/protobuf-orm/graph"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -25,12 +23,14 @@ type FileWork struct {
 	Ident  protogen.GoIdent
 
 	Src *protogen.File
-	*protogen.GeneratedFile
+	// What is written, kept until the file is finished; see [File]. Shared
+	// by every entity the file holds.
+	*File
 
 	Deferred []func()
 }
 
-func NewFileWork(root *Work, src *protogen.File, entity graph.Entity, out *protogen.GeneratedFile) *FileWork {
+func NewFileWork(root *Work, src *protogen.File, entity graph.Entity, out *File) *FileWork {
 	root.Imports[entity.FullName()] = src.GoImportPath
 
 	fw := &FileWork{
@@ -38,8 +38,8 @@ func NewFileWork(root *Work, src *protogen.File, entity graph.Entity, out *proto
 		Entity: entity,
 		Ident:  src.GoImportPath.Ident(string(entity.FullName().Name())),
 
-		Src:           src,
-		GeneratedFile: out,
+		Src:  src,
+		File: out,
 
 		Deferred: []func(){},
 	}
@@ -56,18 +56,4 @@ func (w *Work) Ident(e graph.Entity) protogen.GoIdent {
 	name := e.FullName()
 
 	return w.Imports[name].Ident(string(name.Name()))
-}
-
-func (w *FileWork) Pf(format string, vs ...any) {
-	ws := make([]any, len(vs))
-	for i, v := range vs {
-		switch v := v.(type) {
-		case protogen.GoIdent:
-			ws[i] = w.GeneratedFile.QualifiedGoIdent(v)
-		default:
-			ws[i] = v
-		}
-	}
-
-	fmt.Fprintf(w, format, ws...)
 }

@@ -1,0 +1,56 @@
+edition = "2023";
+
+package nametest;
+
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// Declared at package level by the store, beside `record` and `request`.
+//
+// Not `Mint`, which is refused for the reason issue.proto has no `Scope`:
+// Store has a field `Mint`, and the Server that embeds it a method named
+// after each entity.
+
+// Admission: `admission`.
+message Admission {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// Join: `join`.
+message Join {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// Written: `written`.
+message Written {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}

@@ -13,15 +13,18 @@ import (
 	ormpatch "github.com/protobuf-orm/protobuf-orm/ormpatch"
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
-	mapfield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/mapfield"
-	messagefield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/messagefield"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
-	valuefield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/valuefield"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+)
+
+import (
+	entMapField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/mapfield"
+	entMessageField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/messagefield"
+	entValueField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/valuefield"
 )
 
 type ValueFieldServiceServer struct {
@@ -73,7 +76,7 @@ func ValueFieldNarrow(ctx context.Context, scope Scope, p predicate.ValueField) 
 	case 1:
 		return ps[0], nil
 	default:
-		return valuefield.And(ps...), nil
+		return entValueField.And(ps...), nil
 	}
 }
 
@@ -766,416 +769,416 @@ func (s ValueFieldServiceServer) Get(ctx context.Context, req *apptest.ValueFiel
 }
 
 func selectValueFieldKey(q *ent.ValueFieldQuery) {
-	q.Select(valuefield.FieldId)
+	q.Select(entValueField.FieldId)
 }
 
 func ValueFieldSelectedFields(m *apptest.ValueFieldSelect) []string {
 	if m.GetAll() {
-		return valuefield.Columns
+		return entValueField.Columns
 	}
 
-	vs := make([]string, 0, len(valuefield.Columns))
+	vs := make([]string, 0, len(entValueField.Columns))
 	{
-		vs = append(vs, valuefield.FieldId)
+		vs = append(vs, entValueField.FieldId)
 	}
 	if m.GetImplicitF64() {
-		vs = append(vs, valuefield.FieldImplicitF64)
+		vs = append(vs, entValueField.FieldImplicitF64)
 	}
 	if m.GetImplicitF32() {
-		vs = append(vs, valuefield.FieldImplicitF32)
+		vs = append(vs, entValueField.FieldImplicitF32)
 	}
 	if m.GetImplicitI32() {
-		vs = append(vs, valuefield.FieldImplicitI32)
+		vs = append(vs, entValueField.FieldImplicitI32)
 	}
 	if m.GetImplicitI64() {
-		vs = append(vs, valuefield.FieldImplicitI64)
+		vs = append(vs, entValueField.FieldImplicitI64)
 	}
 	if m.GetImplicitU32() {
-		vs = append(vs, valuefield.FieldImplicitU32)
+		vs = append(vs, entValueField.FieldImplicitU32)
 	}
 	if m.GetImplicitU64() {
-		vs = append(vs, valuefield.FieldImplicitU64)
+		vs = append(vs, entValueField.FieldImplicitU64)
 	}
 	if m.GetImplicitSi32() {
-		vs = append(vs, valuefield.FieldImplicitSi32)
+		vs = append(vs, entValueField.FieldImplicitSi32)
 	}
 	if m.GetImplicitSi64() {
-		vs = append(vs, valuefield.FieldImplicitSi64)
+		vs = append(vs, entValueField.FieldImplicitSi64)
 	}
 	if m.GetImplicitFi32() {
-		vs = append(vs, valuefield.FieldImplicitFi32)
+		vs = append(vs, entValueField.FieldImplicitFi32)
 	}
 	if m.GetImplicitFi64() {
-		vs = append(vs, valuefield.FieldImplicitFi64)
+		vs = append(vs, entValueField.FieldImplicitFi64)
 	}
 	if m.GetImplicitSfi32() {
-		vs = append(vs, valuefield.FieldImplicitSfi32)
+		vs = append(vs, entValueField.FieldImplicitSfi32)
 	}
 	if m.GetImplicitSfi64() {
-		vs = append(vs, valuefield.FieldImplicitSfi64)
+		vs = append(vs, entValueField.FieldImplicitSfi64)
 	}
 	if m.GetImplicitBool() {
-		vs = append(vs, valuefield.FieldImplicitBool)
+		vs = append(vs, entValueField.FieldImplicitBool)
 	}
 	if m.GetImplicitString() {
-		vs = append(vs, valuefield.FieldImplicitString)
+		vs = append(vs, entValueField.FieldImplicitString)
 	}
 	if m.GetImplicitBytes() {
-		vs = append(vs, valuefield.FieldImplicitBytes)
+		vs = append(vs, entValueField.FieldImplicitBytes)
 	}
 	if m.GetImplicitEnum() {
-		vs = append(vs, valuefield.FieldImplicitEnum)
+		vs = append(vs, entValueField.FieldImplicitEnum)
 	}
 	if m.GetExplicitF64() {
-		vs = append(vs, valuefield.FieldExplicitF64)
+		vs = append(vs, entValueField.FieldExplicitF64)
 	}
 	if m.GetExplicitF32() {
-		vs = append(vs, valuefield.FieldExplicitF32)
+		vs = append(vs, entValueField.FieldExplicitF32)
 	}
 	if m.GetExplicitI32() {
-		vs = append(vs, valuefield.FieldExplicitI32)
+		vs = append(vs, entValueField.FieldExplicitI32)
 	}
 	if m.GetExplicitI64() {
-		vs = append(vs, valuefield.FieldExplicitI64)
+		vs = append(vs, entValueField.FieldExplicitI64)
 	}
 	if m.GetExplicitU32() {
-		vs = append(vs, valuefield.FieldExplicitU32)
+		vs = append(vs, entValueField.FieldExplicitU32)
 	}
 	if m.GetExplicitU64() {
-		vs = append(vs, valuefield.FieldExplicitU64)
+		vs = append(vs, entValueField.FieldExplicitU64)
 	}
 	if m.GetExplicitSi32() {
-		vs = append(vs, valuefield.FieldExplicitSi32)
+		vs = append(vs, entValueField.FieldExplicitSi32)
 	}
 	if m.GetExplicitSi64() {
-		vs = append(vs, valuefield.FieldExplicitSi64)
+		vs = append(vs, entValueField.FieldExplicitSi64)
 	}
 	if m.GetExplicitFi32() {
-		vs = append(vs, valuefield.FieldExplicitFi32)
+		vs = append(vs, entValueField.FieldExplicitFi32)
 	}
 	if m.GetExplicitFi64() {
-		vs = append(vs, valuefield.FieldExplicitFi64)
+		vs = append(vs, entValueField.FieldExplicitFi64)
 	}
 	if m.GetExplicitSfi32() {
-		vs = append(vs, valuefield.FieldExplicitSfi32)
+		vs = append(vs, entValueField.FieldExplicitSfi32)
 	}
 	if m.GetExplicitSfi64() {
-		vs = append(vs, valuefield.FieldExplicitSfi64)
+		vs = append(vs, entValueField.FieldExplicitSfi64)
 	}
 	if m.GetExplicitBool() {
-		vs = append(vs, valuefield.FieldExplicitBool)
+		vs = append(vs, entValueField.FieldExplicitBool)
 	}
 	if m.GetExplicitString() {
-		vs = append(vs, valuefield.FieldExplicitString)
+		vs = append(vs, entValueField.FieldExplicitString)
 	}
 	if m.GetExplicitBytes() {
-		vs = append(vs, valuefield.FieldExplicitBytes)
+		vs = append(vs, entValueField.FieldExplicitBytes)
 	}
 	if m.GetExplicitEnum() {
-		vs = append(vs, valuefield.FieldExplicitEnum)
+		vs = append(vs, entValueField.FieldExplicitEnum)
 	}
 	if m.GetImplicitF64S() {
-		vs = append(vs, valuefield.FieldImplicitF64s)
+		vs = append(vs, entValueField.FieldImplicitF64s)
 	}
 	if m.GetImplicitF32S() {
-		vs = append(vs, valuefield.FieldImplicitF32s)
+		vs = append(vs, entValueField.FieldImplicitF32s)
 	}
 	if m.GetImplicitI32S() {
-		vs = append(vs, valuefield.FieldImplicitI32s)
+		vs = append(vs, entValueField.FieldImplicitI32s)
 	}
 	if m.GetImplicitI64S() {
-		vs = append(vs, valuefield.FieldImplicitI64s)
+		vs = append(vs, entValueField.FieldImplicitI64s)
 	}
 	if m.GetImplicitU32S() {
-		vs = append(vs, valuefield.FieldImplicitU32s)
+		vs = append(vs, entValueField.FieldImplicitU32s)
 	}
 	if m.GetImplicitU64S() {
-		vs = append(vs, valuefield.FieldImplicitU64s)
+		vs = append(vs, entValueField.FieldImplicitU64s)
 	}
 	if m.GetImplicitSi32S() {
-		vs = append(vs, valuefield.FieldImplicitSi32s)
+		vs = append(vs, entValueField.FieldImplicitSi32s)
 	}
 	if m.GetImplicitSi64S() {
-		vs = append(vs, valuefield.FieldImplicitSi64s)
+		vs = append(vs, entValueField.FieldImplicitSi64s)
 	}
 	if m.GetImplicitFi32S() {
-		vs = append(vs, valuefield.FieldImplicitFi32s)
+		vs = append(vs, entValueField.FieldImplicitFi32s)
 	}
 	if m.GetImplicitFi64S() {
-		vs = append(vs, valuefield.FieldImplicitFi64s)
+		vs = append(vs, entValueField.FieldImplicitFi64s)
 	}
 	if m.GetImplicitSfi32S() {
-		vs = append(vs, valuefield.FieldImplicitSfi32s)
+		vs = append(vs, entValueField.FieldImplicitSfi32s)
 	}
 	if m.GetImplicitSfi64S() {
-		vs = append(vs, valuefield.FieldImplicitSfi64s)
+		vs = append(vs, entValueField.FieldImplicitSfi64s)
 	}
 	if m.GetImplicitBools() {
-		vs = append(vs, valuefield.FieldImplicitBools)
+		vs = append(vs, entValueField.FieldImplicitBools)
 	}
 	if m.GetImplicitStrings() {
-		vs = append(vs, valuefield.FieldImplicitStrings)
+		vs = append(vs, entValueField.FieldImplicitStrings)
 	}
 	if m.GetImplicitBytess() {
-		vs = append(vs, valuefield.FieldImplicitBytess)
+		vs = append(vs, entValueField.FieldImplicitBytess)
 	}
 	if m.GetImplicitLevels() {
-		vs = append(vs, valuefield.FieldImplicitLevels)
+		vs = append(vs, entValueField.FieldImplicitLevels)
 	}
 	if m.GetNullableF64() {
-		vs = append(vs, valuefield.FieldNullableF64)
+		vs = append(vs, entValueField.FieldNullableF64)
 	}
 	if m.GetNullableF32() {
-		vs = append(vs, valuefield.FieldNullableF32)
+		vs = append(vs, entValueField.FieldNullableF32)
 	}
 	if m.GetNullableI32() {
-		vs = append(vs, valuefield.FieldNullableI32)
+		vs = append(vs, entValueField.FieldNullableI32)
 	}
 	if m.GetNullableI64() {
-		vs = append(vs, valuefield.FieldNullableI64)
+		vs = append(vs, entValueField.FieldNullableI64)
 	}
 	if m.GetNullableU32() {
-		vs = append(vs, valuefield.FieldNullableU32)
+		vs = append(vs, entValueField.FieldNullableU32)
 	}
 	if m.GetNullableU64() {
-		vs = append(vs, valuefield.FieldNullableU64)
+		vs = append(vs, entValueField.FieldNullableU64)
 	}
 	if m.GetNullableSi32() {
-		vs = append(vs, valuefield.FieldNullableSi32)
+		vs = append(vs, entValueField.FieldNullableSi32)
 	}
 	if m.GetNullableSi64() {
-		vs = append(vs, valuefield.FieldNullableSi64)
+		vs = append(vs, entValueField.FieldNullableSi64)
 	}
 	if m.GetNullableFi32() {
-		vs = append(vs, valuefield.FieldNullableFi32)
+		vs = append(vs, entValueField.FieldNullableFi32)
 	}
 	if m.GetNullableFi64() {
-		vs = append(vs, valuefield.FieldNullableFi64)
+		vs = append(vs, entValueField.FieldNullableFi64)
 	}
 	if m.GetNullableSfi32() {
-		vs = append(vs, valuefield.FieldNullableSfi32)
+		vs = append(vs, entValueField.FieldNullableSfi32)
 	}
 	if m.GetNullableSfi64() {
-		vs = append(vs, valuefield.FieldNullableSfi64)
+		vs = append(vs, entValueField.FieldNullableSfi64)
 	}
 	if m.GetNullableBool() {
-		vs = append(vs, valuefield.FieldNullableBool)
+		vs = append(vs, entValueField.FieldNullableBool)
 	}
 	if m.GetNullableString() {
-		vs = append(vs, valuefield.FieldNullableString)
+		vs = append(vs, entValueField.FieldNullableString)
 	}
 	if m.GetNullableBytes() {
-		vs = append(vs, valuefield.FieldNullableBytes)
+		vs = append(vs, entValueField.FieldNullableBytes)
 	}
 	if m.GetNullableLevel() {
-		vs = append(vs, valuefield.FieldNullableLevel)
+		vs = append(vs, entValueField.FieldNullableLevel)
 	}
 	if m.GetImplicitF64WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitF64WithDefault)
+		vs = append(vs, entValueField.FieldImplicitF64WithDefault)
 	}
 	if m.GetImplicitF32WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitF32WithDefault)
+		vs = append(vs, entValueField.FieldImplicitF32WithDefault)
 	}
 	if m.GetImplicitI32WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitI32WithDefault)
+		vs = append(vs, entValueField.FieldImplicitI32WithDefault)
 	}
 	if m.GetImplicitI64WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitI64WithDefault)
+		vs = append(vs, entValueField.FieldImplicitI64WithDefault)
 	}
 	if m.GetImplicitU32WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitU32WithDefault)
+		vs = append(vs, entValueField.FieldImplicitU32WithDefault)
 	}
 	if m.GetImplicitU64WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitU64WithDefault)
+		vs = append(vs, entValueField.FieldImplicitU64WithDefault)
 	}
 	if m.GetImplicitSi32WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitSi32WithDefault)
+		vs = append(vs, entValueField.FieldImplicitSi32WithDefault)
 	}
 	if m.GetImplicitSi64WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitSi64WithDefault)
+		vs = append(vs, entValueField.FieldImplicitSi64WithDefault)
 	}
 	if m.GetImplicitFi32WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitFi32WithDefault)
+		vs = append(vs, entValueField.FieldImplicitFi32WithDefault)
 	}
 	if m.GetImplicitFi64WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitFi64WithDefault)
+		vs = append(vs, entValueField.FieldImplicitFi64WithDefault)
 	}
 	if m.GetImplicitSfi32WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitSfi32WithDefault)
+		vs = append(vs, entValueField.FieldImplicitSfi32WithDefault)
 	}
 	if m.GetImplicitSfi64WithDefault() {
-		vs = append(vs, valuefield.FieldImplicitSfi64WithDefault)
+		vs = append(vs, entValueField.FieldImplicitSfi64WithDefault)
 	}
 	if m.GetImplicitBoolWithDefault() {
-		vs = append(vs, valuefield.FieldImplicitBoolWithDefault)
+		vs = append(vs, entValueField.FieldImplicitBoolWithDefault)
 	}
 	if m.GetImplicitStringWithDefault() {
-		vs = append(vs, valuefield.FieldImplicitStringWithDefault)
+		vs = append(vs, entValueField.FieldImplicitStringWithDefault)
 	}
 	if m.GetImplicitBytesWithDefault() {
-		vs = append(vs, valuefield.FieldImplicitBytesWithDefault)
+		vs = append(vs, entValueField.FieldImplicitBytesWithDefault)
 	}
 	if m.GetImplicitLevelWithDefault() {
-		vs = append(vs, valuefield.FieldImplicitLevelWithDefault)
+		vs = append(vs, entValueField.FieldImplicitLevelWithDefault)
 	}
 	if m.GetExplicitF64WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitF64WithDefault)
+		vs = append(vs, entValueField.FieldExplicitF64WithDefault)
 	}
 	if m.GetExplicitF32WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitF32WithDefault)
+		vs = append(vs, entValueField.FieldExplicitF32WithDefault)
 	}
 	if m.GetExplicitI32WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitI32WithDefault)
+		vs = append(vs, entValueField.FieldExplicitI32WithDefault)
 	}
 	if m.GetExplicitI64WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitI64WithDefault)
+		vs = append(vs, entValueField.FieldExplicitI64WithDefault)
 	}
 	if m.GetExplicitU32WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitU32WithDefault)
+		vs = append(vs, entValueField.FieldExplicitU32WithDefault)
 	}
 	if m.GetExplicitU64WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitU64WithDefault)
+		vs = append(vs, entValueField.FieldExplicitU64WithDefault)
 	}
 	if m.GetExplicitSi32WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitSi32WithDefault)
+		vs = append(vs, entValueField.FieldExplicitSi32WithDefault)
 	}
 	if m.GetExplicitSi64WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitSi64WithDefault)
+		vs = append(vs, entValueField.FieldExplicitSi64WithDefault)
 	}
 	if m.GetExplicitFi32WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitFi32WithDefault)
+		vs = append(vs, entValueField.FieldExplicitFi32WithDefault)
 	}
 	if m.GetExplicitFi64WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitFi64WithDefault)
+		vs = append(vs, entValueField.FieldExplicitFi64WithDefault)
 	}
 	if m.GetExplicitSfi32WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitSfi32WithDefault)
+		vs = append(vs, entValueField.FieldExplicitSfi32WithDefault)
 	}
 	if m.GetExplicitSfi64WithDefault() {
-		vs = append(vs, valuefield.FieldExplicitSfi64WithDefault)
+		vs = append(vs, entValueField.FieldExplicitSfi64WithDefault)
 	}
 	if m.GetExplicitBoolWithDefault() {
-		vs = append(vs, valuefield.FieldExplicitBoolWithDefault)
+		vs = append(vs, entValueField.FieldExplicitBoolWithDefault)
 	}
 	if m.GetExplicitStringWithDefault() {
-		vs = append(vs, valuefield.FieldExplicitStringWithDefault)
+		vs = append(vs, entValueField.FieldExplicitStringWithDefault)
 	}
 	if m.GetExplicitBytesWithDefault() {
-		vs = append(vs, valuefield.FieldExplicitBytesWithDefault)
+		vs = append(vs, entValueField.FieldExplicitBytesWithDefault)
 	}
 	if m.GetExplicitLevelWithDefault() {
-		vs = append(vs, valuefield.FieldExplicitLevelWithDefault)
+		vs = append(vs, entValueField.FieldExplicitLevelWithDefault)
 	}
 	if m.GetImplicitImmutableF64() {
-		vs = append(vs, valuefield.FieldImplicitImmutableF64)
+		vs = append(vs, entValueField.FieldImplicitImmutableF64)
 	}
 	if m.GetImplicitImmutableF32() {
-		vs = append(vs, valuefield.FieldImplicitImmutableF32)
+		vs = append(vs, entValueField.FieldImplicitImmutableF32)
 	}
 	if m.GetImplicitImmutableI32() {
-		vs = append(vs, valuefield.FieldImplicitImmutableI32)
+		vs = append(vs, entValueField.FieldImplicitImmutableI32)
 	}
 	if m.GetImplicitImmutableI64() {
-		vs = append(vs, valuefield.FieldImplicitImmutableI64)
+		vs = append(vs, entValueField.FieldImplicitImmutableI64)
 	}
 	if m.GetImplicitImmutableU32() {
-		vs = append(vs, valuefield.FieldImplicitImmutableU32)
+		vs = append(vs, entValueField.FieldImplicitImmutableU32)
 	}
 	if m.GetImplicitImmutableU64() {
-		vs = append(vs, valuefield.FieldImplicitImmutableU64)
+		vs = append(vs, entValueField.FieldImplicitImmutableU64)
 	}
 	if m.GetImplicitImmutableSi32() {
-		vs = append(vs, valuefield.FieldImplicitImmutableSi32)
+		vs = append(vs, entValueField.FieldImplicitImmutableSi32)
 	}
 	if m.GetImplicitImmutableSi64() {
-		vs = append(vs, valuefield.FieldImplicitImmutableSi64)
+		vs = append(vs, entValueField.FieldImplicitImmutableSi64)
 	}
 	if m.GetImplicitImmutableFi32() {
-		vs = append(vs, valuefield.FieldImplicitImmutableFi32)
+		vs = append(vs, entValueField.FieldImplicitImmutableFi32)
 	}
 	if m.GetImplicitImmutableFi64() {
-		vs = append(vs, valuefield.FieldImplicitImmutableFi64)
+		vs = append(vs, entValueField.FieldImplicitImmutableFi64)
 	}
 	if m.GetImplicitImmutableSfi32() {
-		vs = append(vs, valuefield.FieldImplicitImmutableSfi32)
+		vs = append(vs, entValueField.FieldImplicitImmutableSfi32)
 	}
 	if m.GetImplicitImmutableSfi64() {
-		vs = append(vs, valuefield.FieldImplicitImmutableSfi64)
+		vs = append(vs, entValueField.FieldImplicitImmutableSfi64)
 	}
 	if m.GetImplicitImmutableBool() {
-		vs = append(vs, valuefield.FieldImplicitImmutableBool)
+		vs = append(vs, entValueField.FieldImplicitImmutableBool)
 	}
 	if m.GetImplicitImmutableString() {
-		vs = append(vs, valuefield.FieldImplicitImmutableString)
+		vs = append(vs, entValueField.FieldImplicitImmutableString)
 	}
 	if m.GetImplicitImmutableBytes() {
-		vs = append(vs, valuefield.FieldImplicitImmutableBytes)
+		vs = append(vs, entValueField.FieldImplicitImmutableBytes)
 	}
 	if m.GetImplicitImmutableLevel() {
-		vs = append(vs, valuefield.FieldImplicitImmutableLevel)
+		vs = append(vs, entValueField.FieldImplicitImmutableLevel)
 	}
 	if m.GetExplicitImmutableF64() {
-		vs = append(vs, valuefield.FieldExplicitImmutableF64)
+		vs = append(vs, entValueField.FieldExplicitImmutableF64)
 	}
 	if m.GetExplicitImmutableF32() {
-		vs = append(vs, valuefield.FieldExplicitImmutableF32)
+		vs = append(vs, entValueField.FieldExplicitImmutableF32)
 	}
 	if m.GetExplicitImmutableI32() {
-		vs = append(vs, valuefield.FieldExplicitImmutableI32)
+		vs = append(vs, entValueField.FieldExplicitImmutableI32)
 	}
 	if m.GetExplicitImmutableI64() {
-		vs = append(vs, valuefield.FieldExplicitImmutableI64)
+		vs = append(vs, entValueField.FieldExplicitImmutableI64)
 	}
 	if m.GetExplicitImmutableU32() {
-		vs = append(vs, valuefield.FieldExplicitImmutableU32)
+		vs = append(vs, entValueField.FieldExplicitImmutableU32)
 	}
 	if m.GetExplicitImmutableU64() {
-		vs = append(vs, valuefield.FieldExplicitImmutableU64)
+		vs = append(vs, entValueField.FieldExplicitImmutableU64)
 	}
 	if m.GetExplicitImmutableSi32() {
-		vs = append(vs, valuefield.FieldExplicitImmutableSi32)
+		vs = append(vs, entValueField.FieldExplicitImmutableSi32)
 	}
 	if m.GetExplicitImmutableSi64() {
-		vs = append(vs, valuefield.FieldExplicitImmutableSi64)
+		vs = append(vs, entValueField.FieldExplicitImmutableSi64)
 	}
 	if m.GetExplicitImmutableFi32() {
-		vs = append(vs, valuefield.FieldExplicitImmutableFi32)
+		vs = append(vs, entValueField.FieldExplicitImmutableFi32)
 	}
 	if m.GetExplicitImmutableFi64() {
-		vs = append(vs, valuefield.FieldExplicitImmutableFi64)
+		vs = append(vs, entValueField.FieldExplicitImmutableFi64)
 	}
 	if m.GetExplicitImmutableSfi32() {
-		vs = append(vs, valuefield.FieldExplicitImmutableSfi32)
+		vs = append(vs, entValueField.FieldExplicitImmutableSfi32)
 	}
 	if m.GetExplicitImmutableSfi64() {
-		vs = append(vs, valuefield.FieldExplicitImmutableSfi64)
+		vs = append(vs, entValueField.FieldExplicitImmutableSfi64)
 	}
 	if m.GetExplicitImmutableBool() {
-		vs = append(vs, valuefield.FieldExplicitImmutableBool)
+		vs = append(vs, entValueField.FieldExplicitImmutableBool)
 	}
 	if m.GetExplicitImmutableString() {
-		vs = append(vs, valuefield.FieldExplicitImmutableString)
+		vs = append(vs, entValueField.FieldExplicitImmutableString)
 	}
 	if m.GetExplicitImmutableBytes() {
-		vs = append(vs, valuefield.FieldExplicitImmutableBytes)
+		vs = append(vs, entValueField.FieldExplicitImmutableBytes)
 	}
 	if m.GetExplicitImmutableLevel() {
-		vs = append(vs, valuefield.FieldExplicitImmutableLevel)
+		vs = append(vs, entValueField.FieldExplicitImmutableLevel)
 	}
 	if m.GetImplicitI32Seven() {
-		vs = append(vs, valuefield.FieldImplicitI32Seven)
+		vs = append(vs, entValueField.FieldImplicitI32Seven)
 	}
 	if m.GetImplicitBoolOn() {
-		vs = append(vs, valuefield.FieldImplicitBoolOn)
+		vs = append(vs, entValueField.FieldImplicitBoolOn)
 	}
 	if m.GetImplicitStringNobody() {
-		vs = append(vs, valuefield.FieldImplicitStringNobody)
+		vs = append(vs, entValueField.FieldImplicitStringNobody)
 	}
 	if m.GetImplicitLevelHard() {
-		vs = append(vs, valuefield.FieldImplicitLevelHard)
+		vs = append(vs, entValueField.FieldImplicitLevelHard)
 	}
 	if m.GetImplicitF64Half() {
-		vs = append(vs, valuefield.FieldImplicitF64Half)
+		vs = append(vs, entValueField.FieldImplicitF64Half)
 	}
 
 	return vs
@@ -1248,7 +1251,7 @@ func ValueFieldGetKey(ctx context.Context, db *ent.Client, ref *apptest.ValueFie
 var valueFieldOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_field_proto, "ValueField")
 
 var valueFieldPatchColumns = entpatch.Columns{
-	1: valuefield.FieldId, 16: valuefield.FieldImplicitF64, 17: valuefield.FieldImplicitF32, 18: valuefield.FieldImplicitI32, 19: valuefield.FieldImplicitI64, 20: valuefield.FieldImplicitU32, 21: valuefield.FieldImplicitU64, 22: valuefield.FieldImplicitSi32, 23: valuefield.FieldImplicitSi64, 24: valuefield.FieldImplicitFi32, 25: valuefield.FieldImplicitFi64, 26: valuefield.FieldImplicitSfi32, 27: valuefield.FieldImplicitSfi64, 28: valuefield.FieldImplicitBool, 29: valuefield.FieldImplicitString, 30: valuefield.FieldImplicitBytes, 31: valuefield.FieldImplicitEnum, 48: valuefield.FieldExplicitF64, 49: valuefield.FieldExplicitF32, 50: valuefield.FieldExplicitI32, 51: valuefield.FieldExplicitI64, 52: valuefield.FieldExplicitU32, 53: valuefield.FieldExplicitU64, 54: valuefield.FieldExplicitSi32, 55: valuefield.FieldExplicitSi64, 56: valuefield.FieldExplicitFi32, 57: valuefield.FieldExplicitFi64, 58: valuefield.FieldExplicitSfi32, 59: valuefield.FieldExplicitSfi64, 60: valuefield.FieldExplicitBool, 61: valuefield.FieldExplicitString, 62: valuefield.FieldExplicitBytes, 63: valuefield.FieldExplicitEnum, 80: valuefield.FieldImplicitF64s, 81: valuefield.FieldImplicitF32s, 82: valuefield.FieldImplicitI32s, 83: valuefield.FieldImplicitI64s, 84: valuefield.FieldImplicitU32s, 85: valuefield.FieldImplicitU64s, 86: valuefield.FieldImplicitSi32s, 87: valuefield.FieldImplicitSi64s, 88: valuefield.FieldImplicitFi32s, 89: valuefield.FieldImplicitFi64s, 90: valuefield.FieldImplicitSfi32s, 91: valuefield.FieldImplicitSfi64s, 92: valuefield.FieldImplicitBools, 93: valuefield.FieldImplicitStrings, 94: valuefield.FieldImplicitBytess, 95: valuefield.FieldImplicitLevels, 112: valuefield.FieldNullableF64, 113: valuefield.FieldNullableF32, 114: valuefield.FieldNullableI32, 115: valuefield.FieldNullableI64, 116: valuefield.FieldNullableU32, 117: valuefield.FieldNullableU64, 118: valuefield.FieldNullableSi32, 119: valuefield.FieldNullableSi64, 120: valuefield.FieldNullableFi32, 121: valuefield.FieldNullableFi64, 122: valuefield.FieldNullableSfi32, 123: valuefield.FieldNullableSfi64, 124: valuefield.FieldNullableBool, 125: valuefield.FieldNullableString, 126: valuefield.FieldNullableBytes, 127: valuefield.FieldNullableLevel, 144: valuefield.FieldImplicitF64WithDefault, 145: valuefield.FieldImplicitF32WithDefault, 146: valuefield.FieldImplicitI32WithDefault, 147: valuefield.FieldImplicitI64WithDefault, 148: valuefield.FieldImplicitU32WithDefault, 149: valuefield.FieldImplicitU64WithDefault, 150: valuefield.FieldImplicitSi32WithDefault, 151: valuefield.FieldImplicitSi64WithDefault, 152: valuefield.FieldImplicitFi32WithDefault, 153: valuefield.FieldImplicitFi64WithDefault, 154: valuefield.FieldImplicitSfi32WithDefault, 155: valuefield.FieldImplicitSfi64WithDefault, 156: valuefield.FieldImplicitBoolWithDefault, 157: valuefield.FieldImplicitStringWithDefault, 158: valuefield.FieldImplicitBytesWithDefault, 159: valuefield.FieldImplicitLevelWithDefault, 176: valuefield.FieldExplicitF64WithDefault, 177: valuefield.FieldExplicitF32WithDefault, 178: valuefield.FieldExplicitI32WithDefault, 179: valuefield.FieldExplicitI64WithDefault, 180: valuefield.FieldExplicitU32WithDefault, 181: valuefield.FieldExplicitU64WithDefault, 182: valuefield.FieldExplicitSi32WithDefault, 183: valuefield.FieldExplicitSi64WithDefault, 184: valuefield.FieldExplicitFi32WithDefault, 185: valuefield.FieldExplicitFi64WithDefault, 186: valuefield.FieldExplicitSfi32WithDefault, 187: valuefield.FieldExplicitSfi64WithDefault, 188: valuefield.FieldExplicitBoolWithDefault, 189: valuefield.FieldExplicitStringWithDefault, 190: valuefield.FieldExplicitBytesWithDefault, 191: valuefield.FieldExplicitLevelWithDefault, 208: valuefield.FieldImplicitImmutableF64, 209: valuefield.FieldImplicitImmutableF32, 210: valuefield.FieldImplicitImmutableI32, 211: valuefield.FieldImplicitImmutableI64, 212: valuefield.FieldImplicitImmutableU32, 213: valuefield.FieldImplicitImmutableU64, 214: valuefield.FieldImplicitImmutableSi32, 215: valuefield.FieldImplicitImmutableSi64, 216: valuefield.FieldImplicitImmutableFi32, 217: valuefield.FieldImplicitImmutableFi64, 218: valuefield.FieldImplicitImmutableSfi32, 219: valuefield.FieldImplicitImmutableSfi64, 220: valuefield.FieldImplicitImmutableBool, 221: valuefield.FieldImplicitImmutableString, 222: valuefield.FieldImplicitImmutableBytes, 223: valuefield.FieldImplicitImmutableLevel, 240: valuefield.FieldExplicitImmutableF64, 241: valuefield.FieldExplicitImmutableF32, 242: valuefield.FieldExplicitImmutableI32, 243: valuefield.FieldExplicitImmutableI64, 244: valuefield.FieldExplicitImmutableU32, 245: valuefield.FieldExplicitImmutableU64, 246: valuefield.FieldExplicitImmutableSi32, 247: valuefield.FieldExplicitImmutableSi64, 248: valuefield.FieldExplicitImmutableFi32, 249: valuefield.FieldExplicitImmutableFi64, 250: valuefield.FieldExplicitImmutableSfi32, 251: valuefield.FieldExplicitImmutableSfi64, 252: valuefield.FieldExplicitImmutableBool, 253: valuefield.FieldExplicitImmutableString, 254: valuefield.FieldExplicitImmutableBytes, 255: valuefield.FieldExplicitImmutableLevel, 256: valuefield.FieldImplicitI32Seven, 257: valuefield.FieldImplicitBoolOn, 258: valuefield.FieldImplicitStringNobody, 259: valuefield.FieldImplicitLevelHard, 260: valuefield.FieldImplicitF64Half}
+	1: entValueField.FieldId, 16: entValueField.FieldImplicitF64, 17: entValueField.FieldImplicitF32, 18: entValueField.FieldImplicitI32, 19: entValueField.FieldImplicitI64, 20: entValueField.FieldImplicitU32, 21: entValueField.FieldImplicitU64, 22: entValueField.FieldImplicitSi32, 23: entValueField.FieldImplicitSi64, 24: entValueField.FieldImplicitFi32, 25: entValueField.FieldImplicitFi64, 26: entValueField.FieldImplicitSfi32, 27: entValueField.FieldImplicitSfi64, 28: entValueField.FieldImplicitBool, 29: entValueField.FieldImplicitString, 30: entValueField.FieldImplicitBytes, 31: entValueField.FieldImplicitEnum, 48: entValueField.FieldExplicitF64, 49: entValueField.FieldExplicitF32, 50: entValueField.FieldExplicitI32, 51: entValueField.FieldExplicitI64, 52: entValueField.FieldExplicitU32, 53: entValueField.FieldExplicitU64, 54: entValueField.FieldExplicitSi32, 55: entValueField.FieldExplicitSi64, 56: entValueField.FieldExplicitFi32, 57: entValueField.FieldExplicitFi64, 58: entValueField.FieldExplicitSfi32, 59: entValueField.FieldExplicitSfi64, 60: entValueField.FieldExplicitBool, 61: entValueField.FieldExplicitString, 62: entValueField.FieldExplicitBytes, 63: entValueField.FieldExplicitEnum, 80: entValueField.FieldImplicitF64s, 81: entValueField.FieldImplicitF32s, 82: entValueField.FieldImplicitI32s, 83: entValueField.FieldImplicitI64s, 84: entValueField.FieldImplicitU32s, 85: entValueField.FieldImplicitU64s, 86: entValueField.FieldImplicitSi32s, 87: entValueField.FieldImplicitSi64s, 88: entValueField.FieldImplicitFi32s, 89: entValueField.FieldImplicitFi64s, 90: entValueField.FieldImplicitSfi32s, 91: entValueField.FieldImplicitSfi64s, 92: entValueField.FieldImplicitBools, 93: entValueField.FieldImplicitStrings, 94: entValueField.FieldImplicitBytess, 95: entValueField.FieldImplicitLevels, 112: entValueField.FieldNullableF64, 113: entValueField.FieldNullableF32, 114: entValueField.FieldNullableI32, 115: entValueField.FieldNullableI64, 116: entValueField.FieldNullableU32, 117: entValueField.FieldNullableU64, 118: entValueField.FieldNullableSi32, 119: entValueField.FieldNullableSi64, 120: entValueField.FieldNullableFi32, 121: entValueField.FieldNullableFi64, 122: entValueField.FieldNullableSfi32, 123: entValueField.FieldNullableSfi64, 124: entValueField.FieldNullableBool, 125: entValueField.FieldNullableString, 126: entValueField.FieldNullableBytes, 127: entValueField.FieldNullableLevel, 144: entValueField.FieldImplicitF64WithDefault, 145: entValueField.FieldImplicitF32WithDefault, 146: entValueField.FieldImplicitI32WithDefault, 147: entValueField.FieldImplicitI64WithDefault, 148: entValueField.FieldImplicitU32WithDefault, 149: entValueField.FieldImplicitU64WithDefault, 150: entValueField.FieldImplicitSi32WithDefault, 151: entValueField.FieldImplicitSi64WithDefault, 152: entValueField.FieldImplicitFi32WithDefault, 153: entValueField.FieldImplicitFi64WithDefault, 154: entValueField.FieldImplicitSfi32WithDefault, 155: entValueField.FieldImplicitSfi64WithDefault, 156: entValueField.FieldImplicitBoolWithDefault, 157: entValueField.FieldImplicitStringWithDefault, 158: entValueField.FieldImplicitBytesWithDefault, 159: entValueField.FieldImplicitLevelWithDefault, 176: entValueField.FieldExplicitF64WithDefault, 177: entValueField.FieldExplicitF32WithDefault, 178: entValueField.FieldExplicitI32WithDefault, 179: entValueField.FieldExplicitI64WithDefault, 180: entValueField.FieldExplicitU32WithDefault, 181: entValueField.FieldExplicitU64WithDefault, 182: entValueField.FieldExplicitSi32WithDefault, 183: entValueField.FieldExplicitSi64WithDefault, 184: entValueField.FieldExplicitFi32WithDefault, 185: entValueField.FieldExplicitFi64WithDefault, 186: entValueField.FieldExplicitSfi32WithDefault, 187: entValueField.FieldExplicitSfi64WithDefault, 188: entValueField.FieldExplicitBoolWithDefault, 189: entValueField.FieldExplicitStringWithDefault, 190: entValueField.FieldExplicitBytesWithDefault, 191: entValueField.FieldExplicitLevelWithDefault, 208: entValueField.FieldImplicitImmutableF64, 209: entValueField.FieldImplicitImmutableF32, 210: entValueField.FieldImplicitImmutableI32, 211: entValueField.FieldImplicitImmutableI64, 212: entValueField.FieldImplicitImmutableU32, 213: entValueField.FieldImplicitImmutableU64, 214: entValueField.FieldImplicitImmutableSi32, 215: entValueField.FieldImplicitImmutableSi64, 216: entValueField.FieldImplicitImmutableFi32, 217: entValueField.FieldImplicitImmutableFi64, 218: entValueField.FieldImplicitImmutableSfi32, 219: entValueField.FieldImplicitImmutableSfi64, 220: entValueField.FieldImplicitImmutableBool, 221: entValueField.FieldImplicitImmutableString, 222: entValueField.FieldImplicitImmutableBytes, 223: entValueField.FieldImplicitImmutableLevel, 240: entValueField.FieldExplicitImmutableF64, 241: entValueField.FieldExplicitImmutableF32, 242: entValueField.FieldExplicitImmutableI32, 243: entValueField.FieldExplicitImmutableI64, 244: entValueField.FieldExplicitImmutableU32, 245: entValueField.FieldExplicitImmutableU64, 246: entValueField.FieldExplicitImmutableSi32, 247: entValueField.FieldExplicitImmutableSi64, 248: entValueField.FieldExplicitImmutableFi32, 249: entValueField.FieldExplicitImmutableFi64, 250: entValueField.FieldExplicitImmutableSfi32, 251: entValueField.FieldExplicitImmutableSfi64, 252: entValueField.FieldExplicitImmutableBool, 253: entValueField.FieldExplicitImmutableString, 254: entValueField.FieldExplicitImmutableBytes, 255: entValueField.FieldExplicitImmutableLevel, 256: entValueField.FieldImplicitI32Seven, 257: entValueField.FieldImplicitBoolOn, 258: entValueField.FieldImplicitStringNobody, 259: entValueField.FieldImplicitLevelHard, 260: entValueField.FieldImplicitF64Half}
 
 func (s ValueFieldServiceServer) Apply(ctx context.Context, req *apptest.ValueFieldApplyRequest) (*apptest.ValueField, error) {
 	if s.admission != nil {
@@ -1296,7 +1299,7 @@ func (s ValueFieldServiceServer) apply(ctx context.Context, ref *apptest.ValueFi
 	}
 	at := &apptest.ValueFieldRef{}
 	at.SetId(k)
-	p, err := s.narrow(ctx, valuefield.IdEQ(k))
+	p, err := s.narrow(ctx, entValueField.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1416,7 +1419,7 @@ func (s ValueFieldServiceServer) Erase(ctx context.Context, req *apptest.ValueFi
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.ValueField.Query().Where(p).Select(valuefield.FieldId).Only(ctx)
+			v, err = st.Db.ValueField.Query().Where(p).Select(entValueField.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -1429,7 +1432,7 @@ func (s ValueFieldServiceServer) Erase(ctx context.Context, req *apptest.ValueFi
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = valuefield.And(p, valuefield.IdEQ(v.Id))
+		p = entValueField.And(p, entValueField.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -1462,7 +1465,7 @@ func (s ValueFieldServiceServer) Erase(ctx context.Context, req *apptest.ValueFi
 func ValueFieldPick(req *apptest.ValueFieldRef) (predicate.ValueField, error) {
 	switch req.WhichKey() {
 	case apptest.ValueFieldRef_Id_case:
-		return valuefield.IdEQ(req.GetId()), nil
+		return entValueField.IdEQ(req.GetId()), nil
 	case apptest.ValueFieldRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: ValueField")
 	default:
@@ -1519,7 +1522,7 @@ func MessageFieldNarrow(ctx context.Context, scope Scope, p predicate.MessageFie
 	case 1:
 		return ps[0], nil
 	default:
-		return messagefield.And(ps...), nil
+		return entMessageField.And(ps...), nil
 	}
 }
 
@@ -1829,41 +1832,41 @@ func (s MessageFieldServiceServer) Get(ctx context.Context, req *apptest.Message
 }
 
 func selectMessageFieldKey(q *ent.MessageFieldQuery) {
-	q.Select(messagefield.FieldId)
+	q.Select(entMessageField.FieldId)
 }
 
 func MessageFieldSelectedFields(m *apptest.MessageFieldSelect) []string {
 	if m.GetAll() {
-		return messagefield.Columns
+		return entMessageField.Columns
 	}
 
-	vs := make([]string, 0, len(messagefield.Columns))
+	vs := make([]string, 0, len(entMessageField.Columns))
 	{
-		vs = append(vs, messagefield.FieldId)
+		vs = append(vs, entMessageField.FieldId)
 	}
 	if m.GetExplicit() {
-		vs = append(vs, messagefield.FieldExplicit)
+		vs = append(vs, entMessageField.FieldExplicit)
 	}
 	if m.GetHeld() {
-		vs = append(vs, messagefield.FieldHeld)
+		vs = append(vs, entMessageField.FieldHeld)
 	}
 	if m.GetRepeated() {
-		vs = append(vs, messagefield.FieldRepeated)
+		vs = append(vs, entMessageField.FieldRepeated)
 	}
 	if m.GetHeldList() {
-		vs = append(vs, messagefield.FieldHeldList)
+		vs = append(vs, entMessageField.FieldHeldList)
 	}
 	if m.GetNullable() {
-		vs = append(vs, messagefield.FieldNullable)
+		vs = append(vs, entMessageField.FieldNullable)
 	}
 	if m.GetNullableHeld() {
-		vs = append(vs, messagefield.FieldNullableHeld)
+		vs = append(vs, entMessageField.FieldNullableHeld)
 	}
 	if m.GetExplicitWithDefault() {
-		vs = append(vs, messagefield.FieldExplicitWithDefault)
+		vs = append(vs, entMessageField.FieldExplicitWithDefault)
 	}
 	if m.GetExplicitImmutable() {
-		vs = append(vs, messagefield.FieldExplicitImmutable)
+		vs = append(vs, entMessageField.FieldExplicitImmutable)
 	}
 
 	return vs
@@ -1936,7 +1939,7 @@ func MessageFieldGetKey(ctx context.Context, db *ent.Client, ref *apptest.Messag
 var messageFieldOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_field_proto, "MessageField")
 
 var messageFieldPatchColumns = entpatch.Columns{
-	1: messagefield.FieldId, 48: messagefield.FieldExplicit, 49: messagefield.FieldHeld, 80: messagefield.FieldRepeated, 81: messagefield.FieldHeldList, 112: messagefield.FieldNullable, 113: messagefield.FieldNullableHeld, 176: messagefield.FieldExplicitWithDefault, 240: messagefield.FieldExplicitImmutable}
+	1: entMessageField.FieldId, 48: entMessageField.FieldExplicit, 49: entMessageField.FieldHeld, 80: entMessageField.FieldRepeated, 81: entMessageField.FieldHeldList, 112: entMessageField.FieldNullable, 113: entMessageField.FieldNullableHeld, 176: entMessageField.FieldExplicitWithDefault, 240: entMessageField.FieldExplicitImmutable}
 
 func (s MessageFieldServiceServer) Apply(ctx context.Context, req *apptest.MessageFieldApplyRequest) (*apptest.MessageField, error) {
 	if s.admission != nil {
@@ -1984,7 +1987,7 @@ func (s MessageFieldServiceServer) apply(ctx context.Context, ref *apptest.Messa
 	}
 	at := &apptest.MessageFieldRef{}
 	at.SetId(k)
-	p, err := s.narrow(ctx, messagefield.IdEQ(k))
+	p, err := s.narrow(ctx, entMessageField.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -2104,7 +2107,7 @@ func (s MessageFieldServiceServer) Erase(ctx context.Context, req *apptest.Messa
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.MessageField.Query().Where(p).Select(messagefield.FieldId).Only(ctx)
+			v, err = st.Db.MessageField.Query().Where(p).Select(entMessageField.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -2117,7 +2120,7 @@ func (s MessageFieldServiceServer) Erase(ctx context.Context, req *apptest.Messa
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = messagefield.And(p, messagefield.IdEQ(v.Id))
+		p = entMessageField.And(p, entMessageField.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -2150,7 +2153,7 @@ func (s MessageFieldServiceServer) Erase(ctx context.Context, req *apptest.Messa
 func MessageFieldPick(req *apptest.MessageFieldRef) (predicate.MessageField, error) {
 	switch req.WhichKey() {
 	case apptest.MessageFieldRef_Id_case:
-		return messagefield.IdEQ(req.GetId()), nil
+		return entMessageField.IdEQ(req.GetId()), nil
 	case apptest.MessageFieldRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: MessageField")
 	default:
@@ -2207,7 +2210,7 @@ func MapFieldNarrow(ctx context.Context, scope Scope, p predicate.MapField) (pre
 	case 1:
 		return ps[0], nil
 	default:
-		return mapfield.And(ps...), nil
+		return entMapField.And(ps...), nil
 	}
 }
 
@@ -2527,47 +2530,47 @@ func (s MapFieldServiceServer) Get(ctx context.Context, req *apptest.MapFieldGet
 }
 
 func selectMapFieldKey(q *ent.MapFieldQuery) {
-	q.Select(mapfield.FieldId)
+	q.Select(entMapField.FieldId)
 }
 
 func MapFieldSelectedFields(m *apptest.MapFieldSelect) []string {
 	if m.GetAll() {
-		return mapfield.Columns
+		return entMapField.Columns
 	}
 
-	vs := make([]string, 0, len(mapfield.Columns))
+	vs := make([]string, 0, len(entMapField.Columns))
 	{
-		vs = append(vs, mapfield.FieldId)
+		vs = append(vs, entMapField.FieldId)
 	}
 	if m.GetImplicitString() {
-		vs = append(vs, mapfield.FieldImplicitString)
+		vs = append(vs, entMapField.FieldImplicitString)
 	}
 	if m.GetImplicitEnum() {
-		vs = append(vs, mapfield.FieldImplicitEnum)
+		vs = append(vs, entMapField.FieldImplicitEnum)
 	}
 	if m.GetImplicitJson() {
-		vs = append(vs, mapfield.FieldImplicitJson)
+		vs = append(vs, entMapField.FieldImplicitJson)
 	}
 	if m.GetImplicitHeld() {
-		vs = append(vs, mapfield.FieldImplicitHeld)
+		vs = append(vs, entMapField.FieldImplicitHeld)
 	}
 	if m.GetImplicitStringWithDefault() {
-		vs = append(vs, mapfield.FieldImplicitStringWithDefault)
+		vs = append(vs, entMapField.FieldImplicitStringWithDefault)
 	}
 	if m.GetImplicitEnumWithDefault() {
-		vs = append(vs, mapfield.FieldImplicitEnumWithDefault)
+		vs = append(vs, entMapField.FieldImplicitEnumWithDefault)
 	}
 	if m.GetImplicitJsonWithDefault() {
-		vs = append(vs, mapfield.FieldImplicitJsonWithDefault)
+		vs = append(vs, entMapField.FieldImplicitJsonWithDefault)
 	}
 	if m.GetImplicitImmutableString() {
-		vs = append(vs, mapfield.FieldImplicitImmutableString)
+		vs = append(vs, entMapField.FieldImplicitImmutableString)
 	}
 	if m.GetImplicitImmutableEnum() {
-		vs = append(vs, mapfield.FieldImplicitImmutableEnum)
+		vs = append(vs, entMapField.FieldImplicitImmutableEnum)
 	}
 	if m.GetImplicitImmutableJson() {
-		vs = append(vs, mapfield.FieldImplicitImmutableJson)
+		vs = append(vs, entMapField.FieldImplicitImmutableJson)
 	}
 
 	return vs
@@ -2640,7 +2643,7 @@ func MapFieldGetKey(ctx context.Context, db *ent.Client, ref *apptest.MapFieldRe
 var mapFieldOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_field_proto, "MapField")
 
 var mapFieldPatchColumns = entpatch.Columns{
-	1: mapfield.FieldId, 16: mapfield.FieldImplicitString, 17: mapfield.FieldImplicitEnum, 18: mapfield.FieldImplicitJson, 19: mapfield.FieldImplicitHeld, 144: mapfield.FieldImplicitStringWithDefault, 145: mapfield.FieldImplicitEnumWithDefault, 146: mapfield.FieldImplicitJsonWithDefault, 208: mapfield.FieldImplicitImmutableString, 209: mapfield.FieldImplicitImmutableEnum, 210: mapfield.FieldImplicitImmutableJson}
+	1: entMapField.FieldId, 16: entMapField.FieldImplicitString, 17: entMapField.FieldImplicitEnum, 18: entMapField.FieldImplicitJson, 19: entMapField.FieldImplicitHeld, 144: entMapField.FieldImplicitStringWithDefault, 145: entMapField.FieldImplicitEnumWithDefault, 146: entMapField.FieldImplicitJsonWithDefault, 208: entMapField.FieldImplicitImmutableString, 209: entMapField.FieldImplicitImmutableEnum, 210: entMapField.FieldImplicitImmutableJson}
 
 func (s MapFieldServiceServer) Apply(ctx context.Context, req *apptest.MapFieldApplyRequest) (*apptest.MapField, error) {
 	if s.admission != nil {
@@ -2688,7 +2691,7 @@ func (s MapFieldServiceServer) apply(ctx context.Context, ref *apptest.MapFieldR
 	}
 	at := &apptest.MapFieldRef{}
 	at.SetId(k)
-	p, err := s.narrow(ctx, mapfield.IdEQ(k))
+	p, err := s.narrow(ctx, entMapField.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -2808,7 +2811,7 @@ func (s MapFieldServiceServer) Erase(ctx context.Context, req *apptest.MapFieldR
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.MapField.Query().Where(p).Select(mapfield.FieldId).Only(ctx)
+			v, err = st.Db.MapField.Query().Where(p).Select(entMapField.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -2821,7 +2824,7 @@ func (s MapFieldServiceServer) Erase(ctx context.Context, req *apptest.MapFieldR
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = mapfield.And(p, mapfield.IdEQ(v.Id))
+		p = entMapField.And(p, entMapField.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -2854,7 +2857,7 @@ func (s MapFieldServiceServer) Erase(ctx context.Context, req *apptest.MapFieldR
 func MapFieldPick(req *apptest.MapFieldRef) (predicate.MapField, error) {
 	switch req.WhichKey() {
 	case apptest.MapFieldRef_Id_case:
-		return mapfield.IdEQ(req.GetId()), nil
+		return entMapField.IdEQ(req.GetId()), nil
 	case apptest.MapFieldRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: MapField")
 	default:

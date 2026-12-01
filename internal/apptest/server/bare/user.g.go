@@ -15,7 +15,6 @@ import (
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
-	user "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/user"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	entuuid "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
 	codes "google.golang.org/grpc/codes"
@@ -23,6 +22,10 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	uuid "uuid"
+)
+
+import (
+	entUser "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/user"
 )
 
 type UserServiceServer struct {
@@ -74,7 +77,7 @@ func UserNarrow(ctx context.Context, scope Scope, p predicate.User) (predicate.U
 	case 1:
 		return ps[0], nil
 	default:
-		return user.And(ps...), nil
+		return entUser.And(ps...), nil
 	}
 }
 
@@ -413,35 +416,35 @@ func (s UserServiceServer) Get(ctx context.Context, req *apptest.UserGetRequest)
 }
 
 func selectUserKey(q *ent.UserQuery) {
-	q.Select(user.FieldId)
+	q.Select(entUser.FieldId)
 }
 
 func UserSelectedFields(m *apptest.UserSelect) []string {
 	if m.GetAll() {
-		return user.Columns
+		return entUser.Columns
 	}
 
-	vs := make([]string, 0, len(user.Columns))
+	vs := make([]string, 0, len(entUser.Columns))
 	{
-		vs = append(vs, user.FieldId)
+		vs = append(vs, entUser.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, user.FieldAlias)
+		vs = append(vs, entUser.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, user.FieldName)
+		vs = append(vs, entUser.FieldName)
 	}
 	if m.GetLabels() {
-		vs = append(vs, user.FieldLabels)
+		vs = append(vs, entUser.FieldLabels)
 	}
 	if m.GetLock() {
-		vs = append(vs, user.FieldLock)
+		vs = append(vs, entUser.FieldLock)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, user.FieldDateUpdated)
+		vs = append(vs, entUser.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, user.FieldDateCreated)
+		vs = append(vs, entUser.FieldDateCreated)
 	}
 
 	return vs
@@ -543,7 +546,7 @@ func UserGetKey(ctx context.Context, db *ent.Client, ref *apptest.UserRef) (uuid
 var userOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_user_proto, "User")
 
 var userPatchColumns = entpatch.Columns{
-	1: user.FieldId, 2: user.TenantColumn, 4: user.FieldAlias, 5: user.FieldName, 7: user.FieldLabels, 8: user.FieldLock, 14: user.FieldDateUpdated, 15: user.FieldDateCreated}
+	1: entUser.FieldId, 2: entUser.TenantColumn, 4: entUser.FieldAlias, 5: entUser.FieldName, 7: entUser.FieldLabels, 8: entUser.FieldLock, 14: entUser.FieldDateUpdated, 15: entUser.FieldDateCreated}
 
 func (s UserServiceServer) Apply(ctx context.Context, req *apptest.UserApplyRequest) (*apptest.User, error) {
 	if s.admission != nil {
@@ -599,7 +602,7 @@ func (s UserServiceServer) apply(ctx context.Context, ref *apptest.UserRef, doc 
 	}
 	at := &apptest.UserRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, user.IdEQ(k))
+	p, err := s.narrow(ctx, entUser.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -722,7 +725,7 @@ func (s UserServiceServer) Erase(ctx context.Context, req *apptest.UserRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.User.Query().Where(p).Select(user.FieldId).Only(ctx)
+			v, err = st.Db.User.Query().Where(p).Select(entUser.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -735,7 +738,7 @@ func (s UserServiceServer) Erase(ctx context.Context, req *apptest.UserRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = user.And(p, user.IdEQ(v.Id))
+		p = entUser.And(p, entUser.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -771,18 +774,18 @@ func UserPick(req *apptest.UserRef) (predicate.User, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return user.IdEQ(v), nil
+			return entUser.IdEQ(v), nil
 		}
 	case apptest.UserRef_Alias_case:
 		k := req.GetAlias()
 		ps := make([]predicate.User, 0, 2)
-		ps = append(ps, user.AliasEQ(k.GetAlias()))
+		ps = append(ps, entUser.AliasEQ(k.GetAlias()))
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "alias.tenant: %s", err)
 		} else {
-			ps = append(ps, user.HasTenantWith(p))
+			ps = append(ps, entUser.HasTenantWith(p))
 		}
-		return user.And(ps...), nil
+		return entUser.And(ps...), nil
 	case apptest.UserRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: User")
 	default:

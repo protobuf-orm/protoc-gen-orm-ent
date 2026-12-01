@@ -1,8 +1,6 @@
 package app
 
 import (
-	"strings"
-
 	"google.golang.org/protobuf/compiler/protogen"
 
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
@@ -156,7 +154,7 @@ func (w *Work) xScopesMeet(pkg protogen.GoImportPath) {
 		w.P("		return nil, nil")
 		w.P("	}")
 		w.P("")
-		w.P("	return ", (w.Ent + "/" + protogen.GoImportPath(strings.ToLower(v.Name()))).Ident("And"), "(ps...), nil")
+		w.P("	return ", w.EntPackage(w.Ent, v)+".And", "(ps...), nil")
 		w.P("}")
 		w.P("")
 	}

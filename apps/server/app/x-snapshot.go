@@ -1,10 +1,7 @@
 package app
 
 import (
-	"strings"
-
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
-	"google.golang.org/protobuf/compiler/protogen"
 )
 
 // xSnapshots is independent of Get: a write-only resource still has recorders.
@@ -21,9 +18,8 @@ func (w *fileWork) xSnapshots() {
 		if !edge.IsList() {
 			continue
 		}
-		target := edge.Target().Name()
-		pkg := w.ent + "/" + protogen.GoImportPath(strings.ToLower(target))
-		w.P("q.With", work.Name(edge.Name()).Ent(), "(func(q *", w.ent.Ident(target+"Query"), "){q.Select(", pkg.Ident("FieldId"), ")})")
+		target := edge.Target()
+		w.P("q.With", work.Name(edge.Name()).Ent(), "(func(q *", w.ent.Ident(target.Name()+"Query"), "){q.Select(", w.entOf(target, "FieldId"), ")})")
 	}
 	w.P("	q.Modify(func(q *", work.PkgEntSQLBuilder.Ident("Selector"), ") {")
 	w.P("		if lock && s.Db.Dialect() != ", work.PkgEntDialect.Ident("SQLite"), " { q.ForUpdate() }")

@@ -10,13 +10,16 @@ import (
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
-	book "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/book"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
-	shelf "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shelf"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+)
+
+import (
+	entBook "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/book"
+	entShelf "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shelf"
 )
 
 type ShelfServiceServer struct {
@@ -68,7 +71,7 @@ func ShelfNarrow(ctx context.Context, scope Scope, p predicate.Shelf) (predicate
 	case 1:
 		return ps[0], nil
 	default:
-		return shelf.And(ps...), nil
+		return entShelf.And(ps...), nil
 	}
 }
 
@@ -119,17 +122,17 @@ func (s ShelfServiceServer) Get(ctx context.Context, req *apptest.ShelfGetReques
 }
 
 func selectShelfKey(q *ent.ShelfQuery) {
-	q.Select(shelf.FieldId)
+	q.Select(entShelf.FieldId)
 }
 
 func ShelfSelectedFields(m *apptest.ShelfSelect) []string {
 	if m.GetAll() {
-		return shelf.Columns
+		return entShelf.Columns
 	}
 
-	vs := make([]string, 0, len(shelf.Columns))
+	vs := make([]string, 0, len(entShelf.Columns))
 	{
-		vs = append(vs, shelf.FieldId)
+		vs = append(vs, entShelf.FieldId)
 	}
 
 	return vs
@@ -209,7 +212,7 @@ func (s ShelfServiceServer) Erase(ctx context.Context, req *apptest.ShelfRef) (*
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Shelf.Query().Where(p).Select(shelf.FieldId).Only(ctx)
+			v, err = st.Db.Shelf.Query().Where(p).Select(entShelf.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -222,7 +225,7 @@ func (s ShelfServiceServer) Erase(ctx context.Context, req *apptest.ShelfRef) (*
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = shelf.And(p, shelf.IdEQ(v.Id))
+		p = entShelf.And(p, entShelf.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -255,7 +258,7 @@ func (s ShelfServiceServer) Erase(ctx context.Context, req *apptest.ShelfRef) (*
 func ShelfPick(req *apptest.ShelfRef) (predicate.Shelf, error) {
 	switch req.WhichKey() {
 	case apptest.ShelfRef_Id_case:
-		return shelf.IdEQ(req.GetId()), nil
+		return entShelf.IdEQ(req.GetId()), nil
 	case apptest.ShelfRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Shelf")
 	default:
@@ -312,7 +315,7 @@ func BookNarrow(ctx context.Context, scope Scope, p predicate.Book) (predicate.B
 	case 1:
 		return ps[0], nil
 	default:
-		return book.And(ps...), nil
+		return entBook.And(ps...), nil
 	}
 }
 
@@ -587,17 +590,17 @@ func (s BookServiceServer) Get(ctx context.Context, req *apptest.BookGetRequest)
 }
 
 func selectBookKey(q *ent.BookQuery) {
-	q.Select(book.FieldId)
+	q.Select(entBook.FieldId)
 }
 
 func BookSelectedFields(m *apptest.BookSelect) []string {
 	if m.GetAll() {
-		return book.Columns
+		return entBook.Columns
 	}
 
-	vs := make([]string, 0, len(book.Columns))
+	vs := make([]string, 0, len(entBook.Columns))
 	{
-		vs = append(vs, book.FieldId)
+		vs = append(vs, entBook.FieldId)
 	}
 
 	return vs
@@ -730,7 +733,7 @@ func (s BookServiceServer) Erase(ctx context.Context, req *apptest.BookRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Book.Query().Where(p).Select(book.FieldId).Only(ctx)
+			v, err = st.Db.Book.Query().Where(p).Select(entBook.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -743,7 +746,7 @@ func (s BookServiceServer) Erase(ctx context.Context, req *apptest.BookRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = book.And(p, book.IdEQ(v.Id))
+		p = entBook.And(p, entBook.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -776,7 +779,7 @@ func (s BookServiceServer) Erase(ctx context.Context, req *apptest.BookRef) (*ap
 func BookPick(req *apptest.BookRef) (predicate.Book, error) {
 	switch req.WhichKey() {
 	case apptest.BookRef_Id_case:
-		return book.IdEQ(req.GetId()), nil
+		return entBook.IdEQ(req.GetId()), nil
 	case apptest.BookRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Book")
 	default:

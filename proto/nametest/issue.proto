@@ -1,0 +1,60 @@
+edition = "2023";
+
+package nametest;
+
+import "nametest/record.proto";
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// The rest of the names #17 was opened with, which were locals and parameters
+// by then.
+//
+// Not `Scope`, which is refused: the generated Server has a method named
+// after each entity, and Store, which it embeds, a field `Scope`.
+
+// Previous: `previous`.
+message Previous {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+  Record record = 3 [(orm.edge) = {nullable: true}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// Doc: `doc`.
+message Doc {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+  Request request = 3 [(orm.edge) = {nullable: true}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// Pred: `pred`.
+message Pred {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+  Doc doc = 3 [(orm.edge) = {nullable: true}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}

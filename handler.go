@@ -2,12 +2,15 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
 	"text/template"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
+	storeapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/store/app"
+	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/types/descriptorpb"
 	"google.golang.org/protobuf/types/pluginpb"
@@ -56,6 +59,10 @@ func (h *Handler) Run(p *protogen.Plugin) error {
 		}
 	}
 
+	if err := h.refuse(p, g); err != nil {
+		return err
+	}
+
 	// Each app's error is the plugin's. They were dropped, so a server app
 	// that refused an entity, or failed on one, answered with a package that
 	// was missing it and said nothing.
@@ -73,4 +80,54 @@ func (h *Handler) Run(p *protogen.Plugin) error {
 	}
 
 	return nil
+}
+
+// refuse answers, before anything is written, every reason the files this
+// plugin is handed cannot be generated as they are, or nil.
+//
+//   - An entity named after a field or a method of the generated Store or
+//     Server: see storeapp.Members.
+//   - A proto file whose server would be written where the store is: buf
+//     keeps one of two files of one name and drops the other without a word,
+//     so the package came out missing either the store or those servers.
+//     The store's file keeps its name, since an app that regenerated would
+//     keep the old one beside the new.
+func (h *Handler) refuse(p *protogen.Plugin, g *graph.Graph) error {
+	errs := []error{storeapp.Refuse(p, g)}
+
+	namer, err := template.New("namer").Parse(h.Server.Namer)
+	if err != nil {
+		return fmt.Errorf("opt.server.namer: %w", err)
+	}
+	store := ""
+	for _, f := range p.Files {
+		has := false
+		for _, m := range f.Messages {
+			if _, ok := g.Entities[m.Desc.FullName()]; ok {
+				has = true
+				break
+			}
+		}
+		if !has {
+			continue
+		}
+
+		dir, name := work.Split(f.GeneratedFilenamePrefix)
+		if store == "" {
+			// The store is written beside the first file with an entity in it.
+			store = string(work.At(protogen.GoImportPath(dir), h.Store.Name))
+		}
+
+		b := strings.Builder{}
+		if err := namer.Execute(&b, struct{ Name string }{Name: name}); err != nil {
+			return fmt.Errorf("name %s: %w", f.GeneratedFilenamePrefix, err)
+		}
+		if path := string(work.At(protogen.GoImportPath(dir), b.String())); path == store {
+			errs = append(errs, fmt.Errorf(
+				"%s: its server would be written to %s, which is the generated store's own file; name the file otherwise",
+				f.Desc.Path(), path))
+		}
+	}
+
+	return errors.Join(errs...)
 }

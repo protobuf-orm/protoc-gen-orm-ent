@@ -465,6 +465,24 @@ apptest.Counter has Patch and no Get, and protoc-gen-orm-ent needs a Get for it:
 This is this generator's limit, not a rule of protobuf-orm's. `Add`, `AddMany`
 and `Erase` read nothing back through `Get` and need none.
 
+**An entity's name meets no lower-case name the generated code uses.** ent puts
+an entity's predicates and columns in a package named after it in lower case,
+and every generated file imports that package as `ent<Entity>`
+(`entRecord "…/ent/record"`), so an entity called `Record`, `Request` or `Doc`
+is neither a second declaration of a helper nor shadowed by a local.
+
+An entity named after a field or a method of the generated `Store` or
+`Server` -- `Db`, `Rec`, `Scope`, `Mint`, `Now`, `Store`, `WithDriver`, and
+the unexported ones -- is refused, naming the member: `Server` has a method
+named after each entity, and both are what an app calls. So is a proto file
+whose server would be written to the store's own file (`store.proto`, as
+`server/bare/store.g.go`).
+
+ent has names of its own it refuses (`Value`, `Query`, `Client`, …), and
+others it accepts and writes code for that does not compile (`Tx`, `Ent`,
+`Predicate`, and those whose lower case is a local of its own: `Ctx`, `Err`,
+`Ok`, `M`, `I`); those are ent's.
+
 ## Usage
 
 This plugin is the last stage of a multi-plugin `buf.gen.yaml` (it relies on the
@@ -516,6 +534,7 @@ internal/ent/           PascalCase helper (vendored from ent)
 internal/strs/          protobuf name-casing helpers (vendored from protobuf-go)
 runtime/                SEPARATE MODULE — what the generated servers import (see below)
 internal/apptest/       SEPARATE MODULE — integration fixtures + tests (see below)
+internal/nametest/      SEPARATE MODULE — entities named after the generated code's own identifiers; nothing generated is committed
 ```
 
 ### Three modules: the plugin, its runtime, and its integration tests

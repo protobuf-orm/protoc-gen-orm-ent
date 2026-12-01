@@ -13,12 +13,15 @@ import (
 	ormpatch "github.com/protobuf-orm/protobuf-orm/ormpatch"
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
-	listfield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/listfield"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+)
+
+import (
+	entListField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/listfield"
 )
 
 type ListFieldServiceServer struct {
@@ -70,7 +73,7 @@ func ListFieldNarrow(ctx context.Context, scope Scope, p predicate.ListField) (p
 	case 1:
 		return ps[0], nil
 	default:
-		return listfield.And(ps...), nil
+		return entListField.And(ps...), nil
 	}
 }
 
@@ -235,26 +238,26 @@ func (s ListFieldServiceServer) Get(ctx context.Context, req *apptest.ListFieldG
 }
 
 func selectListFieldKey(q *ent.ListFieldQuery) {
-	q.Select(listfield.FieldId)
+	q.Select(entListField.FieldId)
 }
 
 func ListFieldSelectedFields(m *apptest.ListFieldSelect) []string {
 	if m.GetAll() {
-		return listfield.Columns
+		return entListField.Columns
 	}
 
-	vs := make([]string, 0, len(listfield.Columns))
+	vs := make([]string, 0, len(entListField.Columns))
 	{
-		vs = append(vs, listfield.FieldId)
+		vs = append(vs, entListField.FieldId)
 	}
 	if m.GetSubjects() {
-		vs = append(vs, listfield.FieldSubjects)
+		vs = append(vs, entListField.FieldSubjects)
 	}
 	if m.GetBlobs() {
-		vs = append(vs, listfield.FieldBlobs)
+		vs = append(vs, entListField.FieldBlobs)
 	}
 	if m.GetTimes() {
-		vs = append(vs, listfield.FieldTimes)
+		vs = append(vs, entListField.FieldTimes)
 	}
 
 	return vs
@@ -327,7 +330,7 @@ func ListFieldGetKey(ctx context.Context, db *ent.Client, ref *apptest.ListField
 var listFieldOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_list_proto, "ListField")
 
 var listFieldPatchColumns = entpatch.Columns{
-	1: listfield.FieldId, 2: listfield.FieldSubjects, 3: listfield.FieldBlobs, 4: listfield.FieldTimes}
+	1: entListField.FieldId, 2: entListField.FieldSubjects, 3: entListField.FieldBlobs, 4: entListField.FieldTimes}
 
 func (s ListFieldServiceServer) Apply(ctx context.Context, req *apptest.ListFieldApplyRequest) (*apptest.ListField, error) {
 	if s.admission != nil {
@@ -375,7 +378,7 @@ func (s ListFieldServiceServer) apply(ctx context.Context, ref *apptest.ListFiel
 	}
 	at := &apptest.ListFieldRef{}
 	at.SetId(k)
-	p, err := s.narrow(ctx, listfield.IdEQ(k))
+	p, err := s.narrow(ctx, entListField.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -495,7 +498,7 @@ func (s ListFieldServiceServer) Erase(ctx context.Context, req *apptest.ListFiel
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.ListField.Query().Where(p).Select(listfield.FieldId).Only(ctx)
+			v, err = st.Db.ListField.Query().Where(p).Select(entListField.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -508,7 +511,7 @@ func (s ListFieldServiceServer) Erase(ctx context.Context, req *apptest.ListFiel
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = listfield.And(p, listfield.IdEQ(v.Id))
+		p = entListField.And(p, entListField.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -541,7 +544,7 @@ func (s ListFieldServiceServer) Erase(ctx context.Context, req *apptest.ListFiel
 func ListFieldPick(req *apptest.ListFieldRef) (predicate.ListField, error) {
 	switch req.WhichKey() {
 	case apptest.ListFieldRef_Id_case:
-		return listfield.IdEQ(req.GetId()), nil
+		return entListField.IdEQ(req.GetId()), nil
 	case apptest.ListFieldRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: ListField")
 	default:

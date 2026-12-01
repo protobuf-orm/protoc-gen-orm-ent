@@ -37,6 +37,8 @@ jobs:
 
       - run: go generate ./...
         working-directory: internal/apptest
+      - run: go generate ./...
+        working-directory: internal/nametest
 
       # Sixteen generated files **are** committed -- the service contracts, the
       # bare servers, `query.g.go` -- and this says a commit carried them. A
@@ -55,6 +57,14 @@ jobs:
 
       - run: go test ./... -count=1
         working-directory: internal/apptest
+
+      # Entities named after the identifiers the generated code uses. Nothing
+      # of it is committed: that it generates, builds and vets is most of what
+      # it says.
+      - run: go vet ./...
+        working-directory: internal/nametest
+      - run: go test ./... -count=1
+        working-directory: internal/nametest
 
   # The same suite on the database people deploy on. SQLite is what the tests
   # use by default and should stay that way -- it needs no server -- but it is

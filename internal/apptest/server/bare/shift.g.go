@@ -14,15 +14,18 @@ import (
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
-	shift "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shift"
-	tally "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/tally"
-	writeonly "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/writeonly"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	entuuid "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	uuid "uuid"
+)
+
+import (
+	entShift "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shift"
+	entTally "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/tally"
+	entWriteOnly "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/writeonly"
 )
 
 type ShiftServiceServer struct {
@@ -74,7 +77,7 @@ func ShiftNarrow(ctx context.Context, scope Scope, p predicate.Shift) (predicate
 	case 1:
 		return ps[0], nil
 	default:
-		return shift.And(ps...), nil
+		return entShift.And(ps...), nil
 	}
 }
 
@@ -242,23 +245,23 @@ func (s ShiftServiceServer) Get(ctx context.Context, req *apptest.ShiftGetReques
 }
 
 func selectShiftKey(q *ent.ShiftQuery) {
-	q.Select(shift.FieldId)
+	q.Select(entShift.FieldId)
 }
 
 func ShiftSelectedFields(m *apptest.ShiftSelect) []string {
 	if m.GetAll() {
-		return shift.Columns
+		return entShift.Columns
 	}
 
-	vs := make([]string, 0, len(shift.Columns))
+	vs := make([]string, 0, len(entShift.Columns))
 	{
-		vs = append(vs, shift.FieldId)
+		vs = append(vs, entShift.FieldId)
 	}
 	if m.GetDesk() {
-		vs = append(vs, shift.FieldDesk)
+		vs = append(vs, entShift.FieldDesk)
 	}
 	if m.GetStartsAt() {
-		vs = append(vs, shift.FieldStartsAt)
+		vs = append(vs, entShift.FieldStartsAt)
 	}
 
 	return vs
@@ -335,7 +338,7 @@ func ShiftGetKey(ctx context.Context, db *ent.Client, ref *apptest.ShiftRef) (uu
 var shiftOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_shift_proto, "Shift")
 
 var shiftPatchColumns = entpatch.Columns{
-	1: shift.FieldId, 2: shift.FieldDesk, 3: shift.FieldStartsAt}
+	1: entShift.FieldId, 2: entShift.FieldDesk, 3: entShift.FieldStartsAt}
 
 func (s ShiftServiceServer) apply(ctx context.Context, ref *apptest.ShiftRef, doc *patchpb.Patch, by string) (*apptest.Shift, error) {
 	plan := &ormpatch.Plan{Entity: shiftOrmEntity}
@@ -381,7 +384,7 @@ func (s ShiftServiceServer) apply(ctx context.Context, ref *apptest.ShiftRef, do
 	}
 	at := &apptest.ShiftRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, shift.IdEQ(k))
+	p, err := s.narrow(ctx, entShift.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -501,7 +504,7 @@ func (s ShiftServiceServer) Erase(ctx context.Context, req *apptest.ShiftRef) (*
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Shift.Query().Where(p).Select(shift.FieldId).Only(ctx)
+			v, err = st.Db.Shift.Query().Where(p).Select(entShift.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -514,7 +517,7 @@ func (s ShiftServiceServer) Erase(ctx context.Context, req *apptest.ShiftRef) (*
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = shift.And(p, shift.IdEQ(v.Id))
+		p = entShift.And(p, entShift.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -550,14 +553,14 @@ func ShiftPick(req *apptest.ShiftRef) (predicate.Shift, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return shift.IdEQ(v), nil
+			return entShift.IdEQ(v), nil
 		}
 	case apptest.ShiftRef_Slot_case:
 		k := req.GetSlot()
 		ps := make([]predicate.Shift, 0, 2)
-		ps = append(ps, shift.DeskEQ(k.GetDesk()))
-		ps = append(ps, shift.StartsAtEQ(k.GetStartsAt().AsTime()))
-		return shift.And(ps...), nil
+		ps = append(ps, entShift.DeskEQ(k.GetDesk()))
+		ps = append(ps, entShift.StartsAtEQ(k.GetStartsAt().AsTime()))
+		return entShift.And(ps...), nil
 	case apptest.ShiftRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Shift")
 	default:
@@ -614,7 +617,7 @@ func WriteOnlyNarrow(ctx context.Context, scope Scope, p predicate.WriteOnly) (p
 	case 1:
 		return ps[0], nil
 	default:
-		return writeonly.And(ps...), nil
+		return entWriteOnly.And(ps...), nil
 	}
 }
 
@@ -792,7 +795,7 @@ func TallyNarrow(ctx context.Context, scope Scope, p predicate.Tally) (predicate
 	case 1:
 		return ps[0], nil
 	default:
-		return tally.And(ps...), nil
+		return entTally.And(ps...), nil
 	}
 }
 
@@ -950,23 +953,23 @@ func (s TallyServiceServer) Get(ctx context.Context, req *apptest.TallyGetReques
 }
 
 func selectTallyKey(q *ent.TallyQuery) {
-	q.Select(tally.FieldId)
+	q.Select(entTally.FieldId)
 }
 
 func TallySelectedFields(m *apptest.TallySelect) []string {
 	if m.GetAll() {
-		return tally.Columns
+		return entTally.Columns
 	}
 
-	vs := make([]string, 0, len(tally.Columns))
+	vs := make([]string, 0, len(entTally.Columns))
 	{
-		vs = append(vs, tally.FieldId)
+		vs = append(vs, entTally.FieldId)
 	}
 	if m.GetCounts() {
-		vs = append(vs, tally.FieldCounts)
+		vs = append(vs, entTally.FieldCounts)
 	}
 	if m.GetLabel() {
-		vs = append(vs, tally.FieldLabel)
+		vs = append(vs, entTally.FieldLabel)
 	}
 
 	return vs
@@ -1018,7 +1021,7 @@ func TallyGetKey(ctx context.Context, db *ent.Client, ref *apptest.TallyRef) (st
 var tallyOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_shift_proto, "Tally")
 
 var tallyPatchColumns = entpatch.Columns{
-	1: tally.FieldId, 2: tally.FieldCounts, 3: tally.FieldLabel}
+	1: entTally.FieldId, 2: entTally.FieldCounts, 3: entTally.FieldLabel}
 
 func (s TallyServiceServer) Apply(ctx context.Context, req *apptest.TallyApplyRequest) (*apptest.Tally, error) {
 	if s.admission != nil {
@@ -1066,7 +1069,7 @@ func (s TallyServiceServer) apply(ctx context.Context, ref *apptest.TallyRef, do
 	}
 	at := &apptest.TallyRef{}
 	at.SetId(k)
-	p, err := s.narrow(ctx, tally.IdEQ(k))
+	p, err := s.narrow(ctx, entTally.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1186,7 +1189,7 @@ func (s TallyServiceServer) Erase(ctx context.Context, req *apptest.TallyRef) (*
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Tally.Query().Where(p).Select(tally.FieldId).Only(ctx)
+			v, err = st.Db.Tally.Query().Where(p).Select(entTally.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -1199,7 +1202,7 @@ func (s TallyServiceServer) Erase(ctx context.Context, req *apptest.TallyRef) (*
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = tally.And(p, tally.IdEQ(v.Id))
+		p = entTally.And(p, entTally.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -1232,7 +1235,7 @@ func (s TallyServiceServer) Erase(ctx context.Context, req *apptest.TallyRef) (*
 func TallyPick(req *apptest.TallyRef) (predicate.Tally, error) {
 	switch req.WhichKey() {
 	case apptest.TallyRef_Id_case:
-		return tally.IdEQ(req.GetId()), nil
+		return entTally.IdEQ(req.GetId()), nil
 	case apptest.TallyRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Tally")
 	default:
