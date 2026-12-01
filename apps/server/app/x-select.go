@@ -24,7 +24,9 @@ func (w *fileWork) xSelectedFields() {
 	w.P("func ", name_x, "SelectedFields(",
 		/* */ "m *", w.Src.GoImportPath.Ident(name_x+"Select"),
 		") []string {")
-	w.P("	if m.GetAll() {")
+	fs := w.Root.Fields
+	sel := w.contract("Select")
+	w.P("	if m.", fs.Get(sel, "all"), "() {")
 	w.P("		return ", x("Columns"))
 	w.P("	}")
 	w.P("")
@@ -32,7 +34,7 @@ func (w *fileWork) xSelectedFields() {
 	for p := range w.Entity.Fields() {
 		name_p := work.Name(p.Name())
 		if p != w.Entity.Key() {
-			w.P("	if m.Get", name_p.Go(), "() {")
+			w.P("	if m.", fs.Get(sel, p.Name()), "() {")
 		} else {
 			w.P("	{")
 		}
@@ -95,14 +97,16 @@ func (w *fileWork) xSelect() {
 		/* */ "q *", w.ent.Ident(name_x+"Query"), ", ",
 		/* */ "m *", w.Src.GoImportPath.Ident(name_x+"Select"),
 		") error {")
-	w.P("	if !m.GetAll() {")
+	fs := w.Root.Fields
+	sel := w.contract("Select")
+	w.P("	if !m.", fs.Get(sel, "all"), "() {")
 	w.P("		fields := ", name_x, "SelectedFields(m)")
 	w.P("		q.Select(fields...)")
 	w.P("	}")
 	for p := range w.Entity.Edges() {
 		name_p := work.Name(p.Name()).Ent()
 		name_y := p.Target().Name()
-		w.P("	if m.Has", name_p, "() {")
+		w.P("	if m.", fs.Has(sel, p.Name()), "() {")
 		w.P("		p, err := ", name_y, "Narrow(ctx, scope, nil)")
 		w.P("		if err != nil {")
 		w.P("			return err")
@@ -111,7 +115,7 @@ func (w *fileWork) xSelect() {
 		w.P("			if p != nil {")
 		w.P("				q.Where(p)")
 		w.P("			}")
-		w.P("			err = ", name_y, "Select(ctx, scope, q, m.Get", name_p, "())")
+		w.P("			err = ", name_y, "Select(ctx, scope, q, m.", fs.Get(sel, p.Name()), "())")
 		w.P("		})")
 		w.P("		if err != nil {")
 		w.P("			return err")

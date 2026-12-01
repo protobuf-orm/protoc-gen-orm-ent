@@ -75,7 +75,7 @@ func (w *fileWork) xAddMany() {
 		/* */ "req *", w.Src.GoImportPath.Ident(name+"AddManyRequest"),
 		") (*", w.Src.GoImportPath.Ident(name+"AddManyResponse"), ", error) {")
 	w.P(" if s.admission!=nil {ctx=request(ctx,req)}")
-	w.P("	items := req.GetItems()")
+	w.P("	items := req.", w.Root.Fields.Get(w.contract("AddManyRequest"), "items"), "()")
 	w.P("	if len(items) > ", name, "AddManyMax {")
 	w.P("		return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"),
 		", \"items: at most %d in one call, and there are %d\", ", name, "AddManyMax, len(items))")
@@ -152,7 +152,7 @@ func (w *fileWork) xAddMany() {
 	w.P("		return nil, err")
 	w.P("	}")
 	w.P("")
-	w.P("	return ", w.Src.GoImportPath.Ident(name+"AddManyResponse_builder"), "{Items: out}.Build(), nil")
+	w.P("	return ", w.Src.GoImportPath.Ident(name+"AddManyResponse_builder"), "{", w.Root.Fields.Builder(w.contract("AddManyResponse"), "items"), ": out}.Build(), nil")
 	w.P("}")
 	w.P("")
 }
@@ -218,7 +218,7 @@ func (w *fileWork) xAddRule() {
 
 	w.P("func (s ", impl, ") AddMany(ctx ", work.PkgContext.Ident("Context"), ", req *", w.Src.GoImportPath.Ident(name+"AddManyRequest"),
 		") (*", w.Src.GoImportPath.Ident(name+"AddManyResponse"), ", error) {")
-	w.P("	items := req.GetItems()")
+	w.P("	items := req.", w.Root.Fields.Get(w.contract("AddManyRequest"), "items"), "()")
 	// Before the rule is asked about a single one of them: a call the server
 	// behind refuses is not one to read the wall a thousand times for.
 	w.P("	if len(items) > ", name, "AddManyMax {")
@@ -248,7 +248,7 @@ func (w *fileWork) xAddRule() {
 	w.P("		return true")
 	w.P("	})")
 	w.P("	out.ProtoReflect().SetUnknown(req.ProtoReflect().GetUnknown())")
-	w.P("	out.SetItems(rs)")
+	w.P("	out.", w.Root.Fields.Set(w.contract("AddManyRequest"), "items"), "(rs)")
 	w.P("")
 	w.P("	return s.", name, "ServiceServer.AddMany(ctx, out)")
 	w.P("}")

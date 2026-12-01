@@ -13,15 +13,17 @@ import (
 )
 
 type App struct {
-	namer *template.Template
+	namer  *template.Template
+	fields *work.Fields
 
 	// Generated file path -> Generated file.
 	gfs map[string]*work.File
 }
 
-func New(opts ...Option) (*App, error) {
+func New(fields *work.Fields, opts ...Option) (*App, error) {
 	a := &App{
-		gfs: map[string]*work.File{},
+		fields: fields,
+		gfs:    map[string]*work.File{},
 	}
 	for _, opt := range opts {
 		opt(a)
@@ -40,6 +42,7 @@ func (a *App) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error
 	}
 
 	w := work.NewWork()
+	w.Fields = a.fields
 
 	// Every message first, and the work after. An edge may point at an entity
 	// declared in a later file, and a map filled as the work goes has nothing

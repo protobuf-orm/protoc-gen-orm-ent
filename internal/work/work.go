@@ -9,6 +9,10 @@ import (
 type Work struct {
 	// Full name of message (e.g. entity) -> Go import path
 	Imports map[protoreflect.FullName]protogen.GoImportPath
+
+	// What protoc-gen-go called each field; see [Fields]. Nil for an app
+	// that writes no accessor of a generated message.
+	Fields *Fields
 }
 
 func NewWork() *Work {

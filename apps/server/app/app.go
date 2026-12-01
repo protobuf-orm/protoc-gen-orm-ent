@@ -16,14 +16,16 @@ import (
 type App struct {
 	namer *template.Template
 
-	ent protogen.GoImportPath
-	gfs map[string]*work.File
+	ent    protogen.GoImportPath
+	fields *work.Fields
+	gfs    map[string]*work.File
 }
 
-func New(ent protogen.GoImportPath, opts ...Option) (*App, error) {
+func New(ent protogen.GoImportPath, fields *work.Fields, opts ...Option) (*App, error) {
 	a := &App{
-		ent: ent,
-		gfs: map[string]*work.File{},
+		ent:    ent,
+		fields: fields,
+		gfs:    map[string]*work.File{},
 	}
 	for _, opt := range opts {
 		opt(a)
@@ -46,6 +48,7 @@ func (a *App) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error
 	}
 
 	w := work.NewWork()
+	w.Fields = a.fields
 
 	// Every message first, and the work after. An edge may point at an entity
 	// declared in a later file, and a map filled as the work goes has nothing
@@ -90,6 +93,17 @@ func (a *App) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error
 type fileWork struct {
 	*work.FileWork
 	ent protogen.GoImportPath
+}
+
+// contract is the message protoc-gen-orm-service wrote for this entity and
+// called after it, `<Entity><suffix>`: its AddRequest, its Ref, its Select.
+func (w *fileWork) contract(suffix string) protoreflect.FullName {
+	return contractOf(w.Entity, suffix)
+}
+
+// contractOf is [fileWork.contract] for any entity.
+func contractOf(e graph.Entity, suffix string) protoreflect.FullName {
+	return e.FullName().Parent().Append(protoreflect.Name(e.Name() + suffix))
 }
 
 func (a *App) doWork(ctx context.Context, base *work.FileWork, needs needs) error {

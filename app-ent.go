@@ -7,11 +7,14 @@ import (
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/apps/ent/app"
+	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
 type EntOpts struct {
 	Namer string
+
+	fields *work.Fields
 }
 
 func (h *EntOpts) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error {
@@ -23,7 +26,7 @@ func (h *EntOpts) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) e
 		}
 		opts = append(opts, app.WithNamer(v))
 	}
-	app, err := app.New(opts...)
+	app, err := app.New(h.fields, opts...)
 	if err != nil {
 		return fmt.Errorf("initialize ent app: %w", err)
 	}

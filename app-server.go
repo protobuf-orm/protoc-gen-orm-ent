@@ -7,13 +7,15 @@ import (
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/apps/server/app"
+	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 	"google.golang.org/protobuf/compiler/protogen"
 )
 
 type ServerOpts struct {
 	Namer string
 
-	ent protogen.GoImportPath
+	ent    protogen.GoImportPath
+	fields *work.Fields
 }
 
 func (h *ServerOpts) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error {
@@ -24,7 +26,7 @@ func (h *ServerOpts) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph
 		opts = append(opts, app.WithNamer(v))
 	}
 
-	app, err := app.New(h.ent, opts...)
+	app, err := app.New(h.ent, h.fields, opts...)
 	if err != nil {
 		return fmt.Errorf("initialize server app: %w", err)
 	}

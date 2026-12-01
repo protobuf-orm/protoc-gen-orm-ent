@@ -9,6 +9,11 @@
 // that shadows the package in a function that uses it. Each is imported as
 // `ent<Entity>` now, and this fixture is generated and built to say so.
 //
+// And Artifact, whose fields protoc-gen-go does not call what their names in
+// CamelCase would: `build` (`GetBuild_`, `Build_` in a builder), and `label`
+// beside `get_label`. And Release, unique by an index over a string, a bool
+// and an integer.
+//
 // Nothing generated here is committed, so that it adds nothing to the diff of
 // a change to the generator; CI generates it, builds it and tests it.
 package nametest

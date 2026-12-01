@@ -1,7 +1,6 @@
 package app
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
@@ -53,10 +52,13 @@ func (w *fileWork) xPick() {
 		w.P("")
 	}
 
+	fs := w.Root.Fields
+	ref := w.contract("Ref")
+	which, unset := fs.Which(ref, "key")
 	w.P("func ", name_pick, "(",
 		/* */ "req *", pkg.Ident(name_x), "Ref",
 		") (", predicate, ", error) {")
-	w.P("	switch req.WhichKey() {")
+	w.P("	switch req.", which, "() {")
 	for p := range w.Entity.Props() {
 		if !p.IsUnique() {
 			continue
@@ -67,19 +69,20 @@ func (w *fileWork) xPick() {
 		case graph.Field:
 			eq := x(name_p.Ent() + "EQ")
 
-			w.P("	case ", pkg.Ident(name_x+"Ref_"+name_p.Go()+"_case"), ":")
+			get := "req." + fs.Get(ref, p.Name()) + "()"
+			w.P("	case ", pkg.Ident(fs.Case(ref, p.Name())), ":")
 			t := p_.Type()
 			switch t {
 			case ormpb.Type_TYPE_UUID:
-				w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(req.Get", name_p.Go(), "()); err != nil {")
+				w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(", get, "); err != nil {")
 				w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_p, ": %s\", ", "err)")
 				w.P("		} else {")
 				w.P("			return ", eq, "(v), nil")
 				w.P("		}")
 			case ormpb.Type_TYPE_TIME:
-				w.P("		return ", eq, "(req.Get", name_p.Go(), "().AsTime()), nil")
+				w.P("		return ", eq, "(", get, ".AsTime()), nil")
 			default:
-				w.P("		return ", eq, "(req.Get", name_p.Go(), "()), nil")
+				w.P("		return ", eq, "(", get, "), nil")
 			}
 		case graph.Edge:
 			panic("not implemented: pick unique edge")
@@ -93,18 +96,21 @@ func (w *fileWork) xPick() {
 		}
 
 		name_p := work.Name(p.Name())
-		w.P("	case ", pkg.Ident(name_x+"Ref_"+name_p.Go()+"_case"), ":")
-		w.P("		k := req.Get", name_p.Go(), "()")
+		w.P("	case ", pkg.Ident(fs.Case(ref, p.Name())), ":")
+		w.P("		k := req.", fs.Get(ref, p.Name()), "()")
+		// The message the reference names a row by this index with.
+		key := fs.MessageOf(ref, p.Name())
 		w.P("		ps := make([]", predicate, ", 0, ", len(slices.Collect(p.Props())), ")")
 		for p := range p.Props() {
 			name := work.Name(p.Name())
 			eq := x(name.Ent() + "EQ")
+			get := "k." + fs.Get(key, p.Name()) + "()"
 			switch p_ := p.(type) {
 			case graph.Field:
 				t := p_.Type()
 				switch t {
 				case ormpb.Type_TYPE_UUID:
-					w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(k.Get", name.Go(), "()); err != nil {")
+					w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(", get, "); err != nil {")
 					w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_p, ".", name, ": %s\", ", "err)")
 					w.P("		} else {")
 					w.P("			ps = append(ps, ", eq, "(v))")
@@ -114,9 +120,9 @@ func (w *fileWork) xPick() {
 					// was, it dropped what came before it and never read what
 					// came after: a lookup by (desk, starts_at) matched every
 					// row at that time, whatever its desk.
-					w.P("		ps = append(ps, ", eq, "(k.Get", name.Go(), "().AsTime()))")
+					w.P("		ps = append(ps, ", eq, "(", get, ".AsTime()))")
 				default:
-					w.P("		ps = append(ps, ", eq, "(k.Get", name.Go(), "()))")
+					w.P("		ps = append(ps, ", eq, "(", get, "))")
 				}
 			case graph.Edge:
 				// The Pick is the target's, since it is the target that is
@@ -125,7 +131,7 @@ func (w *fileWork) xPick() {
 				// so does ent. The two only agree when the edge is named after
 				// what it points at.
 				name_target := work.Name(p_.Target().Name())
-				w.P("		if p, err := ", name_target, "Pick(k.Get", name.Go(), "()); err != nil {")
+				w.P("		if p, err := ", name_target, "Pick(", get, "); err != nil {")
 				w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_p, ".", name, ": %s\", ", "err)")
 				w.P("		} else {")
 				w.P("			ps = append(ps, ", x("Has"+name.Go()+"With"), "(p))")
@@ -136,10 +142,10 @@ func (w *fileWork) xPick() {
 		}
 		w.P("		return ", x("And"), "(ps...) , nil")
 	}
-	w.P("	case ", pkg.Ident(fmt.Sprintf("%sRef_Key_not_set_case", name_x)), ":")
+	w.P("	case ", pkg.Ident(unset), ":")
 	w.P("		return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"key not set: ", name_x, "\")")
 	w.P("	default:")
-	w.P("		return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("Unimplemented"), ", \"unknown type of key: %s\", req.WhichKey())")
+	w.P("		return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("Unimplemented"), ", \"unknown type of key: %s\", req.", which, "())")
 	w.P("	}")
 	w.P("}")
 	w.P("")

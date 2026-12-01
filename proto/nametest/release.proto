@@ -1,0 +1,47 @@
+edition = "2023";
+
+package nametest;
+
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// Release is unique by an index over a string, a bool and an integer, so a
+// reference names one by all three -- the bool false as well as true
+// (protoc-gen-orm-go#3).
+message Release {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  string product = 2;
+  bool development = 3;
+  int32 ordinal = 4;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, erase: {}}
+    indexes: [
+      {
+        name: "version"
+        refs: [
+          {
+            name: "product"
+            number: 2
+          },
+          {
+            name: "development"
+            number: 3
+          },
+          {
+            name: "ordinal"
+            number: 4
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}

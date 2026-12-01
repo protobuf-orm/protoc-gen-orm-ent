@@ -12,7 +12,9 @@ func (w *fileWork) xGet() {
 		/* */ "ctx ", work.IdentContext, ", ",
 		/* */ "req *", w.Src.GoImportPath.Ident(name_x+"GetRequest"),
 		") (*", w.Ident, ", error) {")
-	w.P("	p, err := ", name_x, "Pick(req.GetRef())")
+	fs := w.Root.Fields
+	req := w.contract("GetRequest")
+	w.P("	p, err := ", name_x, "Pick(req.", fs.Get(req, "ref"), "())")
 	w.P("	if err != nil {")
 	w.P("		return nil, err")
 	w.P("	}")
@@ -28,7 +30,7 @@ func (w *fileWork) xGet() {
 	w.P("	q := s.Db.", name_x, ".Query().Where(p)")
 	// Each edge a select names is read through its target's own Narrow, with
 	// this server's scope: see [fileWork.xSelect].
-	w.P("	if err := ", name_x, "SelectInit(ctx, s.Scope, q, req.GetSelect()); err != nil {")
+	w.P("	if err := ", name_x, "SelectInit(ctx, s.Scope, q, req.", fs.Get(req, "select"), "()); err != nil {")
 	w.P("		return nil, err")
 	w.P("	}")
 	w.P("")
@@ -58,16 +60,18 @@ func (w *fileWork) xGetKey() {
 	w.P("	var z ", t)
 
 	name_k := work.Name(k.Name())
-	w.P("	if ref.Has", name_k.Go(), "() {")
+	fs := w.Root.Fields
+	ref := w.contract("Ref")
+	w.P("	if ref.", fs.Has(ref, k.Name()), "() {")
 	switch k.Type() {
 	case ormpb.Type_TYPE_UUID:
-		w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(ref.Get", name_k.Go(), "()); err != nil {")
+		w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(ref.", fs.Get(ref, k.Name()), "()); err != nil {")
 		w.P("			return z, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_k, ": %s\", ", "err)")
 		w.P("		} else {")
 		w.P("			return v, nil")
 		w.P("		}")
 	default:
-		w.P("		return ref.Get", name_k.Go(), "(), nil")
+		w.P("		return ref.", fs.Get(ref, k.Name()), "(), nil")
 	}
 	w.P("	}")
 	w.P("")

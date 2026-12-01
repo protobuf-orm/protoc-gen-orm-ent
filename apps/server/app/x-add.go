@@ -46,6 +46,8 @@ func (w *fileWork) xAddCreate() {
 		w.P("	var ds []func(v *", w.Ident, ")")
 	}
 	w.P("	q := st.Db.", name, ".Create()")
+	fs := w.Root.Fields
+	req := w.contract("AddRequest")
 	for p := range w.Entity.Props() {
 		// A row is added alive, so there is nothing to set: null is alive. The
 		// request has no field for it either -- protoc-gen-orm-service leaves
@@ -76,14 +78,30 @@ func (w *fileWork) xAddCreate() {
 		}
 
 		name := work.Name(p.Name())
-		u := "req.Get" + name.Go() + "()"
+
+		// The version is the server's to stamp, and the request has no field
+		// for it -- protoc-gen-orm-service leaves it out of an AddRequest --
+		// so it is handled before anything asks for one. It is never
+		// optional, so nothing has been opened that this would leave open.
+		if f, ok := p.(graph.Field); ok && f.IsVersion() {
+			switch f.Type() {
+			case ormpb.Type_TYPE_TIME:
+				w.P("	q.Set", name.Ent(), "(st.now())")
+
+			default:
+				panic("version with type other than time not supported yet")
+			}
+			continue
+		}
+
+		u := "req." + fs.Get(req, p.Name()) + "()"
 
 		if p.IsOptional() {
 			if graph.IsCollection(p) {
 				w.P("	if u := ", u, "; len(u) > 0 {")
 				u = "u"
 			} else {
-				w.P("	if req.Has", name.Go(), "() {")
+				w.P("	if req.", fs.Has(req, p.Name()), "() {")
 			}
 		}
 
@@ -94,16 +112,6 @@ func (w *fileWork) xAddCreate() {
 			}
 
 			t := p.Type()
-			if p.IsVersion() {
-				switch t {
-				case ormpb.Type_TYPE_TIME:
-					set("st.now()")
-
-				default:
-					panic("version with type other than time not supported yet")
-				}
-				continue
-			}
 
 			// A list is kept as the proto holds it, whatever its type says,
 			// so it is handed over as it is: see the schema's fieldBuilder.
@@ -138,12 +146,12 @@ func (w *fileWork) xAddCreate() {
 				k += "[:]"
 			}
 
-			w.P("	if k, err := ", m.Name(), "GetKey(ctx, st.Db, req.Get", name.Go(), "()); err != nil {")
+			w.P("	if k, err := ", m.Name(), "GetKey(ctx, st.Db, req.", fs.Get(req, p.Name()), "()); err != nil {")
 			w.P("		return nil, nil, err")
 			w.P("	} else {")
 			w.P("		q.Set", name.Ent(), "Id(k)")
 			w.P("		ds = append(ds, func(v *", w.Ident, "){")
-			w.P("			v.Set", name.Ent(), "(", w.Src.GoImportPath.Ident(m.Name()+"_builder"), "{", work.Name(m.Key().Name()).Go(), ": ", k, "}.Build())")
+			w.P("			v.", fs.Set(w.Entity.FullName(), p.Name()), "(", w.Src.GoImportPath.Ident(m.Name()+"_builder"), "{", fs.Builder(m.FullName(), m.Key().Name()), ": ", k, "}.Build())")
 			w.P("		})")
 			w.P("	}")
 		default:
@@ -276,11 +284,13 @@ func (w *fileWork) xAddOne() {
 // is one this app should store a row of this kind under.
 func (w *fileWork) xAddKey(f graph.Field) {
 	name := work.Name(f.Name())
-	has := "req.Has" + name.Go() + "()"
+	fs := w.Root.Fields
+	req := w.contract("AddRequest")
+	has := "req." + fs.Has(req, f.Name()) + "()"
 
 	w.P("	var k ", work.IdentUuid)
 	w.P("	if ", has, " {")
-	w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(req.Get", name.Go(), "()); err != nil {")
+	w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(req.", fs.Get(req, f.Name()), "()); err != nil {")
 	w.P("			return nil, nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", f.Name(), ": %s\", err)")
 	w.P("		} else {")
 	w.P("			k = v")

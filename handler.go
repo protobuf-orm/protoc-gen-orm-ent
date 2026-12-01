@@ -23,7 +23,19 @@ type Handler struct {
 	Store  StoreOpts
 }
 
-func (h *Handler) Run(p *protogen.Plugin) error {
+func (h *Handler) Run(p *protogen.Plugin) (err error) {
+	// What work.Fields cannot find is raised where the name is written, and
+	// answered here as the plugin's error rather than as a crash.
+	defer func() {
+		if v := recover(); v != nil {
+			r, ok := v.(work.Refusal)
+			if !ok {
+				panic(v)
+			}
+			err = r
+		}
+	}()
+
 	p.SupportedEditionsMinimum = descriptorpb.Edition_EDITION_PROTO2
 	p.SupportedEditionsMaximum = descriptorpb.Edition_EDITION_MAX
 	p.SupportedFeatures = uint64(0 |
@@ -48,6 +60,12 @@ func (h *Handler) Run(p *protogen.Plugin) error {
 		h.Store.ent = pkg_user_ent
 	}
 
+	// What protoc-gen-go called each field, asked once of every file the
+	// plugin was handed: see work.Fields.
+	fields := work.NewFields(p.Files)
+	h.Ent.fields = fields
+	h.Server.fields = fields
+
 	g := graph.NewGraph()
 	for _, f := range p.Files {
 		if !f.Generate {
@@ -57,6 +75,12 @@ func (h *Handler) Run(p *protogen.Plugin) error {
 		if err := graph.Parse(ctx, g, f.Desc); err != nil {
 			return fmt.Errorf("parse entity at %s: %w", *f.Proto.Name, err)
 		}
+	}
+
+	// An entity's own message is read whole into the graph, so a field of
+	// it that work.Fields cannot find is this generator's mistake.
+	for name := range g.Entities {
+		fields.Entity(name)
 	}
 
 	if err := h.refuse(p, g); err != nil {
