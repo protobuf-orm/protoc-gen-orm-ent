@@ -33,9 +33,26 @@ func New(opts ...Option) (*App, error) {
 }
 
 func (a *App) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error {
-	ok := true
+	errs := []error{}
 	handle_err := func(err error) {
-		ok = false
+		errs = append(errs, err)
+	}
+
+	// Refused before anything is written, every entity at once, so a schema
+	// with two such names is told of both.
+	for _, f := range p.Files {
+		for _, m := range f.Messages {
+			entity, ok := g.Entities[m.Desc.FullName()]
+			if !ok {
+				continue
+			}
+			if err := refuseInverseNames(entity); err != nil {
+				handle_err(err)
+			}
+		}
+	}
+	if len(errs) > 0 {
+		return errors.Join(errs...)
 	}
 
 	w := work.NewWork()
@@ -69,11 +86,7 @@ func (a *App) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error
 			}
 		}
 	}
-	if !ok {
-		return errors.New("some tasks are failed")
-	}
-
-	return nil
+	return errors.Join(errs...)
 }
 
 func (a *App) doWork(ctx context.Context, w *work.FileWork) error {

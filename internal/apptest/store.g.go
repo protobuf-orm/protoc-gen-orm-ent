@@ -31,6 +31,7 @@ type Server interface {
 	MapField() MapFieldServiceServer
 	ListField() ListFieldServiceServer
 	Note() NoteServiceServer
+	Part() PartServiceServer
 	Tenant() TenantServiceServer
 	User() UserServiceServer
 	Seat() SeatServiceServer
@@ -51,6 +52,7 @@ func RegisterServer(g grpc.ServiceRegistrar, s Server) {
 	RegisterMapFieldServiceServer(g, s.MapField())
 	RegisterListFieldServiceServer(g, s.ListField())
 	RegisterNoteServiceServer(g, s.Note())
+	RegisterPartServiceServer(g, s.Part())
 	RegisterTenantServiceServer(g, s.Tenant())
 	RegisterUserServiceServer(g, s.User())
 	RegisterSeatServiceServer(g, s.Seat())
@@ -67,6 +69,7 @@ type UnimplementedServer struct {
 	MapFieldServer     MapFieldServiceServer
 	ListFieldServer    ListFieldServiceServer
 	NoteServer         NoteServiceServer
+	PartServer         PartServiceServer
 	TenantServer       TenantServiceServer
 	UserServer         UserServiceServer
 	SeatServer         SeatServiceServer
@@ -90,6 +93,7 @@ func (UnimplementedServer) ListField() ListFieldServiceServer {
 	return UnimplementedListFieldServiceServer{}
 }
 func (UnimplementedServer) Note() NoteServiceServer     { return UnimplementedNoteServiceServer{} }
+func (UnimplementedServer) Part() PartServiceServer     { return UnimplementedPartServiceServer{} }
 func (UnimplementedServer) Tenant() TenantServiceServer { return UnimplementedTenantServiceServer{} }
 func (UnimplementedServer) User() UserServiceServer     { return UnimplementedUserServiceServer{} }
 func (UnimplementedServer) Seat() SeatServiceServer     { return UnimplementedSeatServiceServer{} }
@@ -107,6 +111,7 @@ type StaticServer struct {
 	MapFieldServer     MapFieldServiceServer
 	ListFieldServer    ListFieldServiceServer
 	NoteServer         NoteServiceServer
+	PartServer         PartServiceServer
 	TenantServer       TenantServiceServer
 	UserServer         UserServiceServer
 	SeatServer         SeatServiceServer
@@ -122,6 +127,7 @@ func (s StaticServer) MessageField() MessageFieldServiceServer { return s.Messag
 func (s StaticServer) MapField() MapFieldServiceServer         { return s.MapFieldServer }
 func (s StaticServer) ListField() ListFieldServiceServer       { return s.ListFieldServer }
 func (s StaticServer) Note() NoteServiceServer                 { return s.NoteServer }
+func (s StaticServer) Part() PartServiceServer                 { return s.PartServer }
 func (s StaticServer) Tenant() TenantServiceServer             { return s.TenantServer }
 func (s StaticServer) User() UserServiceServer                 { return s.UserServer }
 func (s StaticServer) Seat() SeatServiceServer                 { return s.SeatServer }
@@ -137,6 +143,7 @@ type Client interface {
 	MapField() MapFieldServiceClient
 	ListField() ListFieldServiceClient
 	Note() NoteServiceClient
+	Part() PartServiceClient
 	Tenant() TenantServiceClient
 	User() UserServiceClient
 	Seat() SeatServiceClient
@@ -154,6 +161,7 @@ func NewClient(c *grpc.ClientConn) Client {
 		_MapField:     NewMapFieldServiceClient(c),
 		_ListField:    NewListFieldServiceClient(c),
 		_Note:         NewNoteServiceClient(c),
+		_Part:         NewPartServiceClient(c),
 		_Tenant:       NewTenantServiceClient(c),
 		_User:         NewUserServiceClient(c),
 		_Seat:         NewSeatServiceClient(c),
@@ -171,6 +179,7 @@ type client struct {
 	_MapField     MapFieldServiceClient
 	_ListField    ListFieldServiceClient
 	_Note         NoteServiceClient
+	_Part         PartServiceClient
 	_Tenant       TenantServiceClient
 	_User         UserServiceClient
 	_Seat         SeatServiceClient
@@ -186,6 +195,7 @@ func (c *client) MessageField() MessageFieldServiceClient { return c._MessageFie
 func (c *client) MapField() MapFieldServiceClient         { return c._MapField }
 func (c *client) ListField() ListFieldServiceClient       { return c._ListField }
 func (c *client) Note() NoteServiceClient                 { return c._Note }
+func (c *client) Part() PartServiceClient                 { return c._Part }
 func (c *client) Tenant() TenantServiceClient             { return c._Tenant }
 func (c *client) User() UserServiceClient                 { return c._User }
 func (c *client) Seat() SeatServiceClient                 { return c._Seat }

@@ -276,6 +276,49 @@ func NoteGetByBody(body string) *NoteGetRequest {
 	return NoteGetRequest_builder{Ref: NoteByBody(body)}.Build()
 }
 
+func (x *PartRef) Pick() *PartGetRequest {
+	return PartGetRequest_builder{Ref: x}.Build()
+}
+
+func (x *Part) Ref() *PartRef {
+	if v := x.GetId(); len(v) > 0 {
+		return PartById(v)
+	}
+
+	return nil
+}
+
+func (x *Part) Pick() *PartGetRequest {
+	return x.Ref().Pick()
+}
+
+func (x *PartRef) Picks(v *Part) bool {
+	switch x.WhichKey() {
+	case PartRef_Id_case:
+		return bytes.Equal(x.GetId(), v.GetId())
+	default:
+		return false
+	}
+}
+
+func (x *PartGetRequest) WithSelect(f func(s *PartSelect)) *PartGetRequest {
+	if !x.HasSelect() {
+		x.SetSelect(&PartSelect{})
+	}
+	f(x.GetSelect())
+	return x
+}
+
+func PartById(v []byte) *PartRef {
+	x := &PartRef{}
+	x.SetId(v)
+	return x
+}
+
+func PartGetById(v []byte) *PartGetRequest {
+	return PartGetRequest_builder{Ref: PartById(v)}.Build()
+}
+
 func (x *TenantRef) Pick() *TenantGetRequest {
 	return TenantGetRequest_builder{Ref: x}.Build()
 }

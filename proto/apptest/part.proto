@@ -1,0 +1,38 @@
+edition = "2023";
+
+package apptest;
+
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest";
+
+// Part names other parts by edges to its own kind, none of which declares an
+// inverse. Each means what the same edge to another entity means: many parts
+// may name one part, and naming it writes nothing of it.
+message Part {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  string number = 2;
+
+  // Says nothing of a delete: the fork's default for a nullable edge, SET NULL.
+  Part follows = 3 [(orm.edge) = {nullable: true}];
+  // The part this one replaces, said once when it is added.
+  Part replaces = 4 [(orm.edge) = {
+    nullable: true
+    immutable: true
+  }];
+  // The part this one is fitted in, which cannot be deleted while it is.
+  Part within = 5 [(orm.edge) = {
+    nullable: true
+    on_delete: ON_DELETE_RESTRICT
+  }];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
