@@ -13,7 +13,6 @@ import (
 	ormpatch "github.com/protobuf-orm/protobuf-orm/ormpatch"
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
-	note "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/note"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	entuuid "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
@@ -21,6 +20,10 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	uuid "uuid"
+)
+
+import (
+	entNote "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/note"
 )
 
 type NoteServiceServer struct {
@@ -56,7 +59,7 @@ func NoteNarrow(ctx context.Context, scope Scope, p predicate.Note) (predicate.N
 	ps := make([]predicate.Note, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, note.DateErasedIsNil())
+	ps = append(ps, entNote.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -76,7 +79,7 @@ func NoteNarrow(ctx context.Context, scope Scope, p predicate.Note) (predicate.N
 	case 1:
 		return ps[0], nil
 	default:
-		return note.And(ps...), nil
+		return entNote.And(ps...), nil
 	}
 }
 
@@ -263,35 +266,35 @@ func (s NoteServiceServer) Get(ctx context.Context, req *apptest.NoteGetRequest)
 }
 
 func selectNoteKey(q *ent.NoteQuery) {
-	q.Select(note.FieldId)
+	q.Select(entNote.FieldId)
 }
 
 func NoteSelectedFields(m *apptest.NoteSelect) []string {
 	if m.GetAll() {
-		return note.Columns
+		return entNote.Columns
 	}
 
-	vs := make([]string, 0, len(note.Columns))
+	vs := make([]string, 0, len(entNote.Columns))
 	{
-		vs = append(vs, note.FieldId)
+		vs = append(vs, entNote.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, note.FieldAlias)
+		vs = append(vs, entNote.FieldAlias)
 	}
 	if m.GetBody() {
-		vs = append(vs, note.FieldBody)
+		vs = append(vs, entNote.FieldBody)
 	}
 	if m.GetSlug() {
-		vs = append(vs, note.FieldSlug)
+		vs = append(vs, entNote.FieldSlug)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, note.FieldDateErased)
+		vs = append(vs, entNote.FieldDateErased)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, note.FieldDateUpdated)
+		vs = append(vs, entNote.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, note.FieldDateCreated)
+		vs = append(vs, entNote.FieldDateCreated)
 	}
 
 	return vs
@@ -368,7 +371,7 @@ func NoteGetKey(ctx context.Context, db *ent.Client, ref *apptest.NoteRef) (uuid
 var noteOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_note_proto, "Note")
 
 var notePatchColumns = entpatch.Columns{
-	1: note.FieldId, 2: note.FieldAlias, 3: note.FieldBody, 4: note.FieldSlug, 13: note.FieldDateErased, 14: note.FieldDateUpdated, 15: note.FieldDateCreated}
+	1: entNote.FieldId, 2: entNote.FieldAlias, 3: entNote.FieldBody, 4: entNote.FieldSlug, 13: entNote.FieldDateErased, 14: entNote.FieldDateUpdated, 15: entNote.FieldDateCreated}
 
 func (s NoteServiceServer) Apply(ctx context.Context, req *apptest.NoteApplyRequest) (*apptest.Note, error) {
 	if s.admission != nil {
@@ -424,7 +427,7 @@ func (s NoteServiceServer) apply(ctx context.Context, ref *apptest.NoteRef, doc 
 	}
 	at := &apptest.NoteRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, note.IdEQ(k))
+	p, err := s.narrow(ctx, entNote.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -547,7 +550,7 @@ func (s NoteServiceServer) Erase(ctx context.Context, req *apptest.NoteRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Note.Query().Where(p).Select(note.FieldId).Only(ctx)
+			v, err = st.Db.Note.Query().Where(p).Select(entNote.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -560,7 +563,7 @@ func (s NoteServiceServer) Erase(ctx context.Context, req *apptest.NoteRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = note.And(p, note.IdEQ(v.Id))
+		p = entNote.And(p, entNote.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -605,7 +608,7 @@ func NotePick(req *apptest.NoteRef) (predicate.Note, error) {
 		return nil, err
 	}
 
-	return note.And(note.DateErasedIsNil(), p), nil
+	return entNote.And(entNote.DateErasedIsNil(), p), nil
 }
 
 func pickNote(req *apptest.NoteRef) (predicate.Note, error) {
@@ -614,20 +617,20 @@ func pickNote(req *apptest.NoteRef) (predicate.Note, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return note.IdEQ(v), nil
+			return entNote.IdEQ(v), nil
 		}
 	case apptest.NoteRef_Slug_case:
-		return note.SlugEQ(req.GetSlug()), nil
+		return entNote.SlugEQ(req.GetSlug()), nil
 	case apptest.NoteRef_Alias_case:
 		k := req.GetAlias()
 		ps := make([]predicate.Note, 0, 1)
-		ps = append(ps, note.AliasEQ(k.GetAlias()))
-		return note.And(ps...), nil
+		ps = append(ps, entNote.AliasEQ(k.GetAlias()))
+		return entNote.And(ps...), nil
 	case apptest.NoteRef_Body_case:
 		k := req.GetBody()
 		ps := make([]predicate.Note, 0, 1)
-		ps = append(ps, note.BodyEQ(k.GetBody()))
-		return note.And(ps...), nil
+		ps = append(ps, entNote.BodyEQ(k.GetBody()))
+		return entNote.And(ps...), nil
 	case apptest.NoteRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Note")
 	default:

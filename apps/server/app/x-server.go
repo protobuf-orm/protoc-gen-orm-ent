@@ -83,7 +83,7 @@ func (w *fileWork) xNarrow() {
 		// list -- where nothing would say so.
 		w.P("")
 		w.P("	// A row that was erased is not a row a read answers with.")
-		w.P("	ps = append(ps, ", w.xEntPkg().Ident(work.Name(del.Name()).Ent()+"IsNil"), "())")
+		w.P("	ps = append(ps, ", w.entOf(w.Entity, work.Name(del.Name()).Ent()+"IsNil"), "())")
 	}
 	w.P("	if p != nil {")
 	w.P("		ps = append(ps, p)")
@@ -107,7 +107,7 @@ func (w *fileWork) xNarrow() {
 	w.P("	case 1:")
 	w.P("		return ps[0], nil")
 	w.P("	default:")
-	w.P("		return ", w.xEntPkg().Ident("And"), "(ps...), nil")
+	w.P("		return ", w.entOf(w.Entity, "And"), "(ps...), nil")
 	w.P("	}")
 	w.P("}")
 	w.P("")

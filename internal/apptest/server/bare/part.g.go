@@ -14,7 +14,6 @@ import (
 	ormpatch "github.com/protobuf-orm/protobuf-orm/ormpatch"
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
-	part "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/part"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	entuuid "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
@@ -23,6 +22,10 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	uuid "uuid"
+)
+
+import (
+	entPart "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/part"
 )
 
 type PartServiceServer struct {
@@ -74,7 +77,7 @@ func PartNarrow(ctx context.Context, scope Scope, p predicate.Part) (predicate.P
 	case 1:
 		return ps[0], nil
 	default:
-		return part.And(ps...), nil
+		return entPart.And(ps...), nil
 	}
 }
 
@@ -314,20 +317,20 @@ func (s PartServiceServer) Get(ctx context.Context, req *apptest.PartGetRequest)
 }
 
 func selectPartKey(q *ent.PartQuery) {
-	q.Select(part.FieldId)
+	q.Select(entPart.FieldId)
 }
 
 func PartSelectedFields(m *apptest.PartSelect) []string {
 	if m.GetAll() {
-		return part.Columns
+		return entPart.Columns
 	}
 
-	vs := make([]string, 0, len(part.Columns))
+	vs := make([]string, 0, len(entPart.Columns))
 	{
-		vs = append(vs, part.FieldId)
+		vs = append(vs, entPart.FieldId)
 	}
 	if m.GetNumber() {
-		vs = append(vs, part.FieldNumber)
+		vs = append(vs, entPart.FieldNumber)
 	}
 
 	return vs
@@ -465,7 +468,7 @@ func PartGetKey(ctx context.Context, db *ent.Client, ref *apptest.PartRef) (uuid
 var partOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_part_proto, "Part")
 
 var partPatchColumns = entpatch.Columns{
-	1: part.FieldId, 2: part.FieldNumber, 3: part.FollowsColumn, 4: part.ReplacesColumn, 5: part.WithinColumn}
+	1: entPart.FieldId, 2: entPart.FieldNumber, 3: entPart.FollowsColumn, 4: entPart.ReplacesColumn, 5: entPart.WithinColumn}
 
 func (s PartServiceServer) apply(ctx context.Context, ref *apptest.PartRef, doc *patchpb.Patch, by string) (*apptest.Part, error) {
 	plan := &ormpatch.Plan{Entity: partOrmEntity}
@@ -503,7 +506,7 @@ func (s PartServiceServer) apply(ctx context.Context, ref *apptest.PartRef, doc 
 	}
 	at := &apptest.PartRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, part.IdEQ(k))
+	p, err := s.narrow(ctx, entPart.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -623,7 +626,7 @@ func (s PartServiceServer) Erase(ctx context.Context, req *apptest.PartRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Part.Query().Where(p).Select(part.FieldId).Only(ctx)
+			v, err = st.Db.Part.Query().Where(p).Select(entPart.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -636,7 +639,7 @@ func (s PartServiceServer) Erase(ctx context.Context, req *apptest.PartRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = part.And(p, part.IdEQ(v.Id))
+		p = entPart.And(p, entPart.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -672,7 +675,7 @@ func PartPick(req *apptest.PartRef) (predicate.Part, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return part.IdEQ(v), nil
+			return entPart.IdEQ(v), nil
 		}
 	case apptest.PartRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Part")

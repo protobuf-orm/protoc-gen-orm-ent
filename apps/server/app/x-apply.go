@@ -154,7 +154,7 @@ func (w *fileWork) xApplyPath() {
 	// GetKey above is not narrowed. It resolves the reference, which may be an
 	// alias, and narrowing it would answer NotFound one query earlier while
 	// telling the caller nothing different.
-	w.P("	p, err := s.narrow(ctx, ", w.xEntPkg().Ident("IdEQ"), "(k))")
+	w.P("	p, err := s.narrow(ctx, ", w.entOf(w.Entity, "IdEQ"), "(k))")
 	w.P("	if err != nil {")
 	w.P("		return nil, err")
 	w.P("	}")
@@ -320,10 +320,12 @@ func (w *fileWork) xNoRowError() string {
 		w.QualifiedGoIdent(work.PkgGrpcCodes.Ident("FailedPrecondition")))
 }
 
-// xEntPkg is ent's own package for this entity, where IDEQ lives -- distinct
-// from the predicate package [fileWork.entPkg] returns.
-func (w *fileWork) xEntPkg() protogen.GoImportPath {
-	return w.ent + "/" + protogen.GoImportPath(strings.ToLower(w.Ident.GoName))
+// entOf is `name` in the package ent generated for `e`, where its predicates
+// and its columns are -- distinct from the predicate package [fileWork.entPkg]
+// returns -- as this file imports it: see [work.File.EntPackage]. Ask for it
+// only to write it.
+func (w *fileWork) entOf(e graph.Entity, name string) string {
+	return w.EntPackage(w.ent, e) + "." + name
 }
 
 // xKeyGoValue renders a key held in a Go variable as the argument the Ref's
@@ -343,7 +345,6 @@ func (w *fileWork) xKeyGoValue(v string, k graph.Field) string {
 func (w *fileWork) xApplyColumns() {
 	name_x := w.Ident.GoName
 	v := lowerFirst(name_x)
-	pkg := w.ent + "/" + protogen.GoImportPath(strings.ToLower(name_x))
 
 	w.P("var ", v, "OrmEntity = ", work.PkgOrmPatch.Ident("MustEntityOf"), "(",
 		w.Src.GoImportPath.Ident("File_"+fileVar(w.Src.Desc.Path())), ", ", quote(name_x), ")")
@@ -353,10 +354,10 @@ func (w *fileWork) xApplyColumns() {
 	for p := range w.Entity.Props() {
 		name := work.Name(p.Name())
 		if _, ok := p.(graph.Edge); ok {
-			w.Pf("\t%d: %s,", p.Number(), w.QualifiedGoIdent(pkg.Ident(name.Ent()+"Column")))
+			w.Pf("\t%d: %s,", p.Number(), w.entOf(w.Entity, name.Ent()+"Column"))
 			continue
 		}
-		w.Pf("\t%d: %s,", p.Number(), w.QualifiedGoIdent(pkg.Ident("Field"+name.Ent())))
+		w.Pf("\t%d: %s,", p.Number(), w.entOf(w.Entity, "Field"+name.Ent()))
 	}
 	w.P("}")
 	w.P("")

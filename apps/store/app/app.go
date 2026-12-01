@@ -48,7 +48,7 @@ func (a *App) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error
 	}
 
 	w := &Work{
-		GeneratedFile: gf,
+		File: work.NewFile(gf),
 
 		Entities: vs,
 		Package:  f.GoImportPath,
@@ -56,6 +56,7 @@ func (a *App) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error
 	}
 
 	w.xServer()
+	w.Close()
 
 	return nil
 }

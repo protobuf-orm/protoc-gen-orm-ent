@@ -3,18 +3,16 @@ package app
 import (
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
-	"google.golang.org/protobuf/compiler/protogen"
 )
 
 func (w *fileWork) xPick() {
 	name_x := w.Ident.GoName
 	pkg := w.Src.GoImportPath
-	x := w.ent + "/" + protogen.GoImportPath(strings.ToLower(name_x))
+	x := func(name string) string { return w.entOf(w.Entity, name) }
 	predicate := (w.ent + "/predicate").Ident(name_x)
 
 	// A reference is composed **into** another entity's, which is why the
@@ -50,7 +48,7 @@ func (w *fileWork) xPick() {
 		w.P("		return nil, err")
 		w.P("	}")
 		w.P("")
-		w.P("	return ", x.Ident("And"), "(", x.Ident(work.Name(del.Name()).Ent()+"IsNil"), "(), p), nil")
+		w.P("	return ", x("And"), "(", x(work.Name(del.Name()).Ent()+"IsNil"), "(), p), nil")
 		w.P("}")
 		w.P("")
 	}
@@ -67,7 +65,7 @@ func (w *fileWork) xPick() {
 		name_p := work.Name(p.Name())
 		switch p_ := p.(type) {
 		case graph.Field:
-			eq := x.Ident(name_p.Ent() + "EQ")
+			eq := x(name_p.Ent() + "EQ")
 
 			w.P("	case ", pkg.Ident(name_x+"Ref_"+name_p.Go()+"_case"), ":")
 			t := p_.Type()
@@ -100,7 +98,7 @@ func (w *fileWork) xPick() {
 		w.P("		ps := make([]", predicate, ", 0, ", len(slices.Collect(p.Props())), ")")
 		for p := range p.Props() {
 			name := work.Name(p.Name())
-			eq := x.Ident(name.Ent() + "EQ")
+			eq := x(name.Ent() + "EQ")
 			switch p_ := p.(type) {
 			case graph.Field:
 				t := p_.Type()
@@ -130,13 +128,13 @@ func (w *fileWork) xPick() {
 				w.P("		if p, err := ", name_target, "Pick(k.Get", name.Go(), "()); err != nil {")
 				w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_p, ".", name, ": %s\", ", "err)")
 				w.P("		} else {")
-				w.P("			ps = append(ps, ", x.Ident("Has"+name.Go()+"With"), "(p))")
+				w.P("			ps = append(ps, ", x("Has"+name.Go()+"With"), "(p))")
 				w.P("		}")
 			default:
 				panic("unknown type of graph prop")
 			}
 		}
-		w.P("		return ", x.Ident("And"), "(ps...) , nil")
+		w.P("		return ", x("And"), "(ps...) , nil")
 	}
 	w.P("	case ", pkg.Ident(fmt.Sprintf("%sRef_Key_not_set_case", name_x)), ":")
 	w.P("		return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"key not set: ", name_x, "\")")

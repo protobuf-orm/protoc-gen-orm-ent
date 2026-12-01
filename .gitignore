@@ -6,3 +6,13 @@
 /internal/apptest/ent/*/*.go
 !/internal/apptest/ent/*.g.go
 !/internal/apptest/ent/*/placeholder.go
+
+# Nothing generated for nametest is committed, the contracts and the bare
+# servers included: it is there to be generated and built, and its output
+# would be noise in the diff of every change to the generator.
+/proto/nametest/*_svc.g.proto
+/internal/nametest/*.g.go
+/internal/nametest/*.pb.go
+/internal/nametest/ent/
+/internal/nametest/schema/
+/internal/nametest/server/

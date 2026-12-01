@@ -11,21 +11,7 @@ import (
 	dialect "github.com/protobuf-orm/ent/dialect"
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
-	book "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/book"
-	listfield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/listfield"
-	mapfield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/mapfield"
-	messagefield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/messagefield"
-	note "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/note"
-	part "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/part"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
-	seat "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/seat"
-	shelf "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shelf"
-	shift "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shift"
-	tally "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/tally"
-	tenant "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/tenant"
-	user "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/user"
-	valuefield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/valuefield"
-	writeonly "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/writeonly"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	errdetails "google.golang.org/genproto/googleapis/rpc/errdetails"
 	grpc "google.golang.org/grpc"
@@ -37,6 +23,23 @@ import (
 	strings "strings"
 	time "time"
 	uuid "uuid"
+)
+
+import (
+	entBook "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/book"
+	entListField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/listfield"
+	entMapField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/mapfield"
+	entMessageField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/messagefield"
+	entNote "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/note"
+	entPart "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/part"
+	entSeat "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/seat"
+	entShelf "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shelf"
+	entShift "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shift"
+	entTally "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/tally"
+	entTenant "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/tenant"
+	entUser "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/user"
+	entValueField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/valuefield"
+	entWriteOnly "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/writeonly"
 )
 
 // Store is what every server of this package runs with: the client its
@@ -790,7 +793,7 @@ func (ss Scopes) ValueFieldScope(ctx context.Context) (predicate.ValueField, err
 		return nil, nil
 	}
 
-	return valuefield.And(ps...), nil
+	return entValueField.And(ps...), nil
 }
 
 func (ss Scopes) MessageFieldScope(ctx context.Context) (predicate.MessageField, error) {
@@ -810,7 +813,7 @@ func (ss Scopes) MessageFieldScope(ctx context.Context) (predicate.MessageField,
 		return nil, nil
 	}
 
-	return messagefield.And(ps...), nil
+	return entMessageField.And(ps...), nil
 }
 
 func (ss Scopes) MapFieldScope(ctx context.Context) (predicate.MapField, error) {
@@ -830,7 +833,7 @@ func (ss Scopes) MapFieldScope(ctx context.Context) (predicate.MapField, error) 
 		return nil, nil
 	}
 
-	return mapfield.And(ps...), nil
+	return entMapField.And(ps...), nil
 }
 
 func (ss Scopes) ListFieldScope(ctx context.Context) (predicate.ListField, error) {
@@ -850,7 +853,7 @@ func (ss Scopes) ListFieldScope(ctx context.Context) (predicate.ListField, error
 		return nil, nil
 	}
 
-	return listfield.And(ps...), nil
+	return entListField.And(ps...), nil
 }
 
 func (ss Scopes) NoteScope(ctx context.Context) (predicate.Note, error) {
@@ -870,7 +873,7 @@ func (ss Scopes) NoteScope(ctx context.Context) (predicate.Note, error) {
 		return nil, nil
 	}
 
-	return note.And(ps...), nil
+	return entNote.And(ps...), nil
 }
 
 func (ss Scopes) PartScope(ctx context.Context) (predicate.Part, error) {
@@ -890,7 +893,7 @@ func (ss Scopes) PartScope(ctx context.Context) (predicate.Part, error) {
 		return nil, nil
 	}
 
-	return part.And(ps...), nil
+	return entPart.And(ps...), nil
 }
 
 func (ss Scopes) TenantScope(ctx context.Context) (predicate.Tenant, error) {
@@ -910,7 +913,7 @@ func (ss Scopes) TenantScope(ctx context.Context) (predicate.Tenant, error) {
 		return nil, nil
 	}
 
-	return tenant.And(ps...), nil
+	return entTenant.And(ps...), nil
 }
 
 func (ss Scopes) UserScope(ctx context.Context) (predicate.User, error) {
@@ -930,7 +933,7 @@ func (ss Scopes) UserScope(ctx context.Context) (predicate.User, error) {
 		return nil, nil
 	}
 
-	return user.And(ps...), nil
+	return entUser.And(ps...), nil
 }
 
 func (ss Scopes) SeatScope(ctx context.Context) (predicate.Seat, error) {
@@ -950,7 +953,7 @@ func (ss Scopes) SeatScope(ctx context.Context) (predicate.Seat, error) {
 		return nil, nil
 	}
 
-	return seat.And(ps...), nil
+	return entSeat.And(ps...), nil
 }
 
 func (ss Scopes) ShelfScope(ctx context.Context) (predicate.Shelf, error) {
@@ -970,7 +973,7 @@ func (ss Scopes) ShelfScope(ctx context.Context) (predicate.Shelf, error) {
 		return nil, nil
 	}
 
-	return shelf.And(ps...), nil
+	return entShelf.And(ps...), nil
 }
 
 func (ss Scopes) BookScope(ctx context.Context) (predicate.Book, error) {
@@ -990,7 +993,7 @@ func (ss Scopes) BookScope(ctx context.Context) (predicate.Book, error) {
 		return nil, nil
 	}
 
-	return book.And(ps...), nil
+	return entBook.And(ps...), nil
 }
 
 func (ss Scopes) ShiftScope(ctx context.Context) (predicate.Shift, error) {
@@ -1010,7 +1013,7 @@ func (ss Scopes) ShiftScope(ctx context.Context) (predicate.Shift, error) {
 		return nil, nil
 	}
 
-	return shift.And(ps...), nil
+	return entShift.And(ps...), nil
 }
 
 func (ss Scopes) WriteOnlyScope(ctx context.Context) (predicate.WriteOnly, error) {
@@ -1030,7 +1033,7 @@ func (ss Scopes) WriteOnlyScope(ctx context.Context) (predicate.WriteOnly, error
 		return nil, nil
 	}
 
-	return writeonly.And(ps...), nil
+	return entWriteOnly.And(ps...), nil
 }
 
 func (ss Scopes) TallyScope(ctx context.Context) (predicate.Tally, error) {
@@ -1050,7 +1053,7 @@ func (ss Scopes) TallyScope(ctx context.Context) (predicate.Tally, error) {
 		return nil, nil
 	}
 
-	return tally.And(ps...), nil
+	return entTally.And(ps...), nil
 }
 
 // Minter decides the key a row is stored under. It is asked once per Add,

@@ -15,7 +15,6 @@ import (
 	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	ent "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
 	predicate "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/predicate"
-	seat "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/seat"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	entuuid "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
 	codes "google.golang.org/grpc/codes"
@@ -23,6 +22,10 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	uuid "uuid"
+)
+
+import (
+	entSeat "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/seat"
 )
 
 type SeatServiceServer struct {
@@ -74,7 +77,7 @@ func SeatNarrow(ctx context.Context, scope Scope, p predicate.Seat) (predicate.S
 	case 1:
 		return ps[0], nil
 	default:
-		return seat.And(ps...), nil
+		return entSeat.And(ps...), nil
 	}
 }
 
@@ -437,17 +440,17 @@ func (s SeatServiceServer) Get(ctx context.Context, req *apptest.SeatGetRequest)
 }
 
 func selectSeatKey(q *ent.SeatQuery) {
-	q.Select(seat.FieldId)
+	q.Select(entSeat.FieldId)
 }
 
 func SeatSelectedFields(m *apptest.SeatSelect) []string {
 	if m.GetAll() {
-		return seat.Columns
+		return entSeat.Columns
 	}
 
-	vs := make([]string, 0, len(seat.Columns))
+	vs := make([]string, 0, len(entSeat.Columns))
 	{
-		vs = append(vs, seat.FieldId)
+		vs = append(vs, entSeat.FieldId)
 	}
 
 	return vs
@@ -591,7 +594,7 @@ func SeatGetKey(ctx context.Context, db *ent.Client, ref *apptest.SeatRef) (uuid
 var seatOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_seat_proto, "Seat")
 
 var seatPatchColumns = entpatch.Columns{
-	1: seat.FieldId, 2: seat.HolderColumn, 3: seat.OrgColumn, 4: seat.DeputyColumn}
+	1: entSeat.FieldId, 2: entSeat.HolderColumn, 3: entSeat.OrgColumn, 4: entSeat.DeputyColumn}
 
 func (s SeatServiceServer) apply(ctx context.Context, ref *apptest.SeatRef, doc *patchpb.Patch, by string) (*apptest.Seat, error) {
 	plan := &ormpatch.Plan{Entity: seatOrmEntity}
@@ -629,7 +632,7 @@ func (s SeatServiceServer) apply(ctx context.Context, ref *apptest.SeatRef, doc 
 	}
 	at := &apptest.SeatRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, seat.IdEQ(k))
+	p, err := s.narrow(ctx, entSeat.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -749,7 +752,7 @@ func (s SeatServiceServer) Erase(ctx context.Context, req *apptest.SeatRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Seat.Query().Where(p).Select(seat.FieldId).Only(ctx)
+			v, err = st.Db.Seat.Query().Where(p).Select(entSeat.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -762,7 +765,7 @@ func (s SeatServiceServer) Erase(ctx context.Context, req *apptest.SeatRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = seat.And(p, seat.IdEQ(v.Id))
+		p = entSeat.And(p, entSeat.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -798,7 +801,7 @@ func SeatPick(req *apptest.SeatRef) (predicate.Seat, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return seat.IdEQ(v), nil
+			return entSeat.IdEQ(v), nil
 		}
 	case apptest.SeatRef_Place_case:
 		k := req.GetPlace()
@@ -806,23 +809,23 @@ func SeatPick(req *apptest.SeatRef) (predicate.Seat, error) {
 		if p, err := UserPick(k.GetHolder()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "place.holder: %s", err)
 		} else {
-			ps = append(ps, seat.HasHolderWith(p))
+			ps = append(ps, entSeat.HasHolderWith(p))
 		}
 		if p, err := TenantPick(k.GetOrg()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "place.org: %s", err)
 		} else {
-			ps = append(ps, seat.HasOrgWith(p))
+			ps = append(ps, entSeat.HasOrgWith(p))
 		}
-		return seat.And(ps...), nil
+		return entSeat.And(ps...), nil
 	case apptest.SeatRef_Deputy_case:
 		k := req.GetDeputy()
 		ps := make([]predicate.Seat, 0, 1)
 		if p, err := UserPick(k.GetDeputy()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "deputy.deputy: %s", err)
 		} else {
-			ps = append(ps, seat.HasDeputyWith(p))
+			ps = append(ps, entSeat.HasDeputyWith(p))
 		}
-		return seat.And(ps...), nil
+		return entSeat.And(ps...), nil
 	case apptest.SeatRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Seat")
 	default:

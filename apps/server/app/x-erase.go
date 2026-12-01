@@ -60,7 +60,7 @@ func (w *fileWork) xErase() {
 	w.P("		var v *", w.ent.Ident(name))
 	w.P("		var err error")
 	w.P("		if images.Previous {v,err=st.snapshot(ctx,p,true)} else {")
-	w.P("			v,err=st.Db.", name, ".Query().Where(p).Select(", w.xEntPkg().Ident("FieldId"), ").Only(ctx)")
+	w.P("			v,err=st.Db.", name, ".Query().Where(p).Select(", w.entOf(w.Entity, "FieldId"), ").Only(ctx)")
 	w.P("		}")
 	w.P("		if err != nil {")
 	w.P("			if ", w.ent.Ident("IsNotFound"), "(err) {")
@@ -90,7 +90,7 @@ func (w *fileWork) xErase() {
 	// predicate off.
 	w.P("		k = v.Id")
 	w.P("		if images.Previous {previous = s.image(v.Proto())}")
-	w.P("		p = ", w.xEntPkg().Ident("And"), "(p, ", w.xEntPkg().Ident("IdEQ"), "(v.Id))")
+	w.P("		p = ", w.entOf(w.Entity, "And"), "(p, ", w.entOf(w.Entity, "IdEQ"), "(v.Id))")
 	w.P("	}")
 	w.P("")
 

@@ -1,21 +1,18 @@
 package app
 
 import (
-	"strings"
-
 	"github.com/protobuf-orm/ent/entc/gen"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
-	"google.golang.org/protobuf/compiler/protogen"
 )
 
 func (w *fileWork) xSelectKey() {
 	name_x := w.Entity.Name()
 
-	x := w.ent + "/" + protogen.GoImportPath(strings.ToLower(name_x))
+	x := func(name string) string { return w.entOf(w.Entity, name) }
 	w.P("func select", name_x, "Key(",
 		/* */ "q *", w.ent.Ident(name_x+"Query"),
 		") {")
-	w.P("	q.Select(", x.Ident("Field"+gen.Pascal(w.Entity.Key().Name())), ")")
+	w.P("	q.Select(", x("Field"+gen.Pascal(w.Entity.Key().Name())), ")")
 	w.P("}")
 	w.P("")
 }
@@ -23,15 +20,15 @@ func (w *fileWork) xSelectKey() {
 func (w *fileWork) xSelectedFields() {
 	name_x := w.Entity.Name()
 
-	x := w.ent + "/" + protogen.GoImportPath(strings.ToLower(name_x))
+	x := func(name string) string { return w.entOf(w.Entity, name) }
 	w.P("func ", name_x, "SelectedFields(",
 		/* */ "m *", w.Src.GoImportPath.Ident(name_x+"Select"),
 		") []string {")
 	w.P("	if m.GetAll() {")
-	w.P("		return ", x.Ident("Columns"))
+	w.P("		return ", x("Columns"))
 	w.P("	}")
 	w.P("")
-	w.P("	vs := make([]string, 0, len(", x.Ident("Columns"), "))")
+	w.P("	vs := make([]string, 0, len(", x("Columns"), "))")
 	for p := range w.Entity.Fields() {
 		name_p := work.Name(p.Name())
 		if p != w.Entity.Key() {
@@ -39,7 +36,7 @@ func (w *fileWork) xSelectedFields() {
 		} else {
 			w.P("	{")
 		}
-		w.P("		vs = append(vs, ", x.Ident("Field"+name_p.Ent()), ")")
+		w.P("		vs = append(vs, ", x("Field"+name_p.Ent()), ")")
 		w.P("	}")
 	}
 	w.P("")

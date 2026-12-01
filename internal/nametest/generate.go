@@ -1,0 +1,16 @@
+// Package nametest is a fixture of entities named after the identifiers the
+// code generated for an entity uses, in lower case: the ones the store
+// declares at package level, the parameters, locals and import names the
+// per-entity servers use most, and the five #17 was opened with.
+//
+// An entity's ent package is named after the entity in lower case, and it was
+// imported under that name -- so each of these was an app that did not
+// compile: a second declaration of a name the package declares, or a local
+// that shadows the package in a function that uses it. Each is imported as
+// `ent<Entity>` now, and this fixture is generated and built to say so.
+//
+// Nothing generated here is committed, so that it adds nothing to the diff of
+// a change to the generator; CI generates it, builds it and tests it.
+package nametest
+
+//go:generate go tool ent generate --target ./ent --feature sql/modifier,sql/returning ./schema
