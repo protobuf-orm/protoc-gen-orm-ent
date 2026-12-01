@@ -111,6 +111,12 @@ func (h *Handler) Run(p *protogen.Plugin) (err error) {
 //
 //   - An entity named after a field or a method of the generated Store or
 //     Server: see storeapp.Members.
+//   - A list edge: the conversion to a message writes it as the single
+//     edge it is not, and no form of one has built -- one declared `from` a
+//     single edge, to another entity or to its own kind, or with no inverse
+//     at all, fails in the ent helper; a list on both sides, in ent's own
+//     generation. Refused by name until it is written, rather than written
+//     as code that does not compile and says nothing of why.
 //   - A proto file whose server would be written where the store is: buf
 //     keeps one of two files of one name and drops the other without a word,
 //     so the package came out missing either the store or those servers.
@@ -118,6 +124,22 @@ func (h *Handler) Run(p *protogen.Plugin) (err error) {
 //     keep the old one beside the new.
 func (h *Handler) refuse(p *protogen.Plugin, g *graph.Graph) error {
 	errs := []error{storeapp.Refuse(p, g)}
+
+	for _, f := range p.Files {
+		for _, m := range f.Messages {
+			e, ok := g.Entities[m.Desc.FullName()]
+			if !ok {
+				continue
+			}
+			for ed := range e.Edges() {
+				if ed.IsList() {
+					errs = append(errs, fmt.Errorf(
+						"%s.%s is a list edge, and protoc-gen-orm-ent does not write one yet: declare the single side alone",
+						e.FullName(), ed.Name()))
+				}
+			}
+		}
+	}
 
 	namer, err := template.New("namer").Parse(h.Server.Namer)
 	if err != nil {
