@@ -529,11 +529,18 @@ ent generate ./schema --target ./ent --feature sql/modifier,sql/returning
 
 Options:
 
-| Option       | Default              | Meaning                                       |
-| ------------ | -------------------- | --------------------------------------------- |
-| `ent.namer`  | `ent/{{ .Name }}.go` | template for the proto↔ent helper filename.   |
-| `ent.client` | `orm.g.go`           | filename, beside those, for what is about the package rather than an entity. |
-| `default_api_level` | `API_OPAQUE` | the API protoc-gen-go generated the messages with (`API_OPEN`, `API_HYBRID`, `API_OPAQUE`), which decides what their accessors are called; give it as protoc-gen-go is given it. `apilevelM<file>=<level>` says it of one file. |
+| Option          | Default                          | Meaning |
+| --------------- | -------------------------------- | ------- |
+| `schema.namer`  | `schema/{{ .Name }}.go`          | where a proto file's ent schema is written. |
+| `ent.namer`     | `ent/{{ .Name }}.g.go`           | where its proto↔ent conversion helpers are written; its directory is also the ent package the servers import. |
+| `server.namer`  | `server/bare/{{ .Name }}.g.go`   | where its service servers are written. |
+| `store.name`    | `server/bare/store.g.go`         | where the store is written: one file, read from the Go package of the first proto file with an entity, and in the servers' package. |
+| `module`        |                                  | protogen's: the module prefix stripped from every path written, as protoc-gen-go is given it. |
+| `default_api_level` | `API_OPAQUE`                 | the API protoc-gen-go generated the messages with (`API_OPEN`, `API_HYBRID`, `API_OPAQUE`), which decides what their accessors are called; give it as protoc-gen-go is given it. `apilevelM<file>=<level>` says it of one file. |
+
+A namer is a Go template whose `.Name` is the proto file's name without its
+directory or suffix, and a path in it is read from the directory of the proto
+file's Go package: `../internal/ent/{{ .Name }}.g.go` climbs out of it.
 
 ## Structure
 
