@@ -358,9 +358,9 @@ func edges() *pluginpb.CodeGeneratorRequest {
 	}
 }
 
-// A list edge is refused, every one by name, before anything is written: no
-// form of one has built, and it was written as code that does not compile
-// and says nothing of why.
+// A list edge is refused, every one by name, before anything is written, and
+// the refusal says how the list is read instead: by the other entity's List,
+// filtered by its edge.
 func TestAListEdgeIsRefused(t *testing.T) {
 	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(edges())
 	if err != nil {
@@ -368,8 +368,8 @@ func TestAListEdgeIsRefused(t *testing.T) {
 	}
 
 	err = handler().Run(p)
-	want := "t.Parent.children is a list edge, and protoc-gen-orm-ent does not write one yet: declare the single side alone\n" +
-		"t.Group.members is a list edge, and protoc-gen-orm-ent does not write one yet: declare the single side alone"
+	want := "t.Parent.children is a list edge, which protoc-gen-orm-ent does not write: declare the single side alone, and read the list by the other entity's List filtered by its edge\n" +
+		"t.Group.members is a list edge, which protoc-gen-orm-ent does not write: declare the single side alone, and read the list by the other entity's List filtered by its edge"
 	if err == nil || err.Error() != want {
 		t.Errorf("got  %v\nwant %q", err, want)
 	}

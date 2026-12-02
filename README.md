@@ -472,6 +472,17 @@ apptest.Counter has Patch and no Get, and protoc-gen-orm-ent needs a Get for it:
 This is this generator's limit, not a rule of protobuf-orm's. `Add`, `AddMany`
 and `Erase` read nothing back through `Get` and need none.
 
+**An edge is single.** A list edge -- a repeated message field that is an edge
+-- is refused, every one by name, before anything is written:
+
+```
+apptest.Group.members is a list edge, which protoc-gen-orm-ent does not write: declare the single side alone, and read the list by the other entity's List filtered by its edge
+```
+
+The single side holds the key, and the list is that side read the other way:
+the other entity's `List`, which an app writes by hand, filtered by its edge
+to this one.
+
 **An entity's name meets no lower-case name the generated code uses.** ent puts
 an entity's predicates and columns in a package named after it in lower case,
 and every generated file imports that package as `ent<Entity>`
