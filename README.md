@@ -446,6 +446,13 @@ and so does a unique field an entity that erases softly promotes to a partial
 index. Two indexes of one entity stored as one name are refused, and so is a
 declared name longer than PostgreSQL keeps (63 bytes, with the table's).
 
+A unique index names a row in the entity's reference, `<Entity>Ref`, and
+`<Entity>Pick` reads it -- unless it is `hidden`: then it is a unique index of
+the table like another, and the reference has no member for it, so nothing is
+written to name a row by it. A `disabled` index is no index, written nowhere.
+A unique edge is refused, naming it: neither this generator nor the two it runs
+beside writes an edge as a way to name a row.
+
 A database made before this holds every declared index under ent's name. The
 first migration makes each again under its own and leaves the old one, so
 rename them first -- `ALTER INDEX IF EXISTS <table>_<columns> RENAME TO

@@ -14,6 +14,14 @@ import (
 
 func newServer(t *testing.T) bare.Server {
 	t.Helper()
+	s, _ := newServerOn(t)
+	return s
+}
+
+// newServerOn is [newServer], and the driver of its database, for a test that
+// reads the catalogue.
+func newServerOn(t *testing.T) (bare.Server, *sql.Driver) {
+	t.Helper()
 	x := require.New(t)
 
 	driver, err := sql.Open("sqlite3", "file:"+t.Name()+"?mode=memory&cache=shared&_fk=1")
@@ -27,7 +35,7 @@ func newServer(t *testing.T) bare.Server {
 	s, err := bare.NewServer(db)
 	x.NoError(err)
 
-	return s
+	return s, driver
 }
 
 // That it builds is most of what this package says. This is the rest: a

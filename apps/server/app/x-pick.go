@@ -59,11 +59,10 @@ func (w *fileWork) xPick() {
 		/* */ "req *", pkg.Ident(name_x), "Ref",
 		") (", predicate, ", error) {")
 	w.P("	switch req.", which, "() {")
-	for p := range w.Entity.Props() {
-		if !p.IsUnique() {
-			continue
-		}
-
+	// A case for each member of the reference and no other: see
+	// work.RefKeys. A hidden index has no member, and its case named a
+	// constant that is not there.
+	for _, p := range work.MustRefKeys(w.Entity) {
 		name_p := work.Name(p.Name())
 		switch p_ := p.(type) {
 		case graph.Field:
@@ -84,63 +83,55 @@ func (w *fileWork) xPick() {
 			default:
 				w.P("		return ", eq, "(", get, "), nil")
 			}
-		case graph.Edge:
-			panic("not implemented: pick unique edge")
+		case graph.Index:
+			w.P("	case ", pkg.Ident(fs.Case(ref, p.Name())), ":")
+			w.P("		k := req.", fs.Get(ref, p.Name()), "()")
+			// The message the reference names a row by this index with.
+			key := fs.MessageOf(ref, p.Name())
+			w.P("		ps := make([]", predicate, ", 0, ", len(slices.Collect(p_.Props())), ")")
+			for p := range p_.Props() {
+				name := work.Name(p.Name())
+				eq := x(name.Ent() + "EQ")
+				get := "k." + fs.Get(key, p.Name()) + "()"
+				switch p_ := p.(type) {
+				case graph.Field:
+					t := p_.Type()
+					switch t {
+					case ormpb.Type_TYPE_UUID:
+						w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(", get, "); err != nil {")
+						w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_p, ".", name, ": %s\", ", "err)")
+						w.P("		} else {")
+						w.P("			ps = append(ps, ", eq, "(v))")
+						w.P("		}")
+					case ormpb.Type_TYPE_TIME:
+						// Appended like any other field. Returned here, as it once
+						// was, it dropped what came before it and never read what
+						// came after: a lookup by (desk, starts_at) matched every
+						// row at that time, whatever its desk.
+						w.P("		ps = append(ps, ", eq, "(", get, ".AsTime()))")
+					default:
+						w.P("		ps = append(ps, ", eq, "(", get, "))")
+					}
+				case graph.Edge:
+					// The Pick is the target's, since it is the target that is
+					// being found. The getter and the predicate are the edge's:
+					// the reference message names its field after the edge, and
+					// so does ent. The two only agree when the edge is named after
+					// what it points at.
+					name_target := work.Name(p_.Target().Name())
+					w.P("		if p, err := ", name_target, "Pick(", get, "); err != nil {")
+					w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_p, ".", name, ": %s\", ", "err)")
+					w.P("		} else {")
+					w.P("			ps = append(ps, ", x("Has"+name.Go()+"With"), "(p))")
+					w.P("		}")
+				default:
+					panic("unknown type of graph prop")
+				}
+			}
+			w.P("		return ", x("And"), "(ps...) , nil")
 		default:
 			panic("unknown type of graph prop")
 		}
-	}
-	for p := range w.Entity.Indexes() {
-		if !p.IsUnique() {
-			continue
-		}
-
-		name_p := work.Name(p.Name())
-		w.P("	case ", pkg.Ident(fs.Case(ref, p.Name())), ":")
-		w.P("		k := req.", fs.Get(ref, p.Name()), "()")
-		// The message the reference names a row by this index with.
-		key := fs.MessageOf(ref, p.Name())
-		w.P("		ps := make([]", predicate, ", 0, ", len(slices.Collect(p.Props())), ")")
-		for p := range p.Props() {
-			name := work.Name(p.Name())
-			eq := x(name.Ent() + "EQ")
-			get := "k." + fs.Get(key, p.Name()) + "()"
-			switch p_ := p.(type) {
-			case graph.Field:
-				t := p_.Type()
-				switch t {
-				case ormpb.Type_TYPE_UUID:
-					w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(", get, "); err != nil {")
-					w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_p, ".", name, ": %s\", ", "err)")
-					w.P("		} else {")
-					w.P("			ps = append(ps, ", eq, "(v))")
-					w.P("		}")
-				case ormpb.Type_TYPE_TIME:
-					// Appended like any other field. Returned here, as it once
-					// was, it dropped what came before it and never read what
-					// came after: a lookup by (desk, starts_at) matched every
-					// row at that time, whatever its desk.
-					w.P("		ps = append(ps, ", eq, "(", get, ".AsTime()))")
-				default:
-					w.P("		ps = append(ps, ", eq, "(", get, "))")
-				}
-			case graph.Edge:
-				// The Pick is the target's, since it is the target that is
-				// being found. The getter and the predicate are the edge's:
-				// the reference message names its field after the edge, and
-				// so does ent. The two only agree when the edge is named after
-				// what it points at.
-				name_target := work.Name(p_.Target().Name())
-				w.P("		if p, err := ", name_target, "Pick(", get, "); err != nil {")
-				w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name_p, ".", name, ": %s\", ", "err)")
-				w.P("		} else {")
-				w.P("			ps = append(ps, ", x("Has"+name.Go()+"With"), "(p))")
-				w.P("		}")
-			default:
-				panic("unknown type of graph prop")
-			}
-		}
-		w.P("		return ", x("And"), "(ps...) , nil")
 	}
 	w.P("	case ", pkg.Ident(unset), ":")
 	w.P("		return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"key not set: ", name_x, "\")")

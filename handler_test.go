@@ -377,3 +377,136 @@ func TestAListEdgeIsRefused(t *testing.T) {
 		t.Errorf("%d files were written", n)
 	}
 }
+
+// keyed is t/keys.proto: Lot, unique by `id`, by an index `by_serial` the
+// reference names a row by, by an index `by_ordinal` that is hidden and by
+// one `by_product` that is disabled; and Holder, whose `lot` is a unique edge
+// when `uniqueEdge`.
+func keyed(uniqueEdge bool) *pluginpb.CodeGeneratorRequest {
+	entity := func(indexes ...*ormpb.Index) *d.MessageOptions {
+		v := &d.MessageOptions{}
+		proto.SetExtension(v, ormpb.E_Message, ormpb.MessageOptions_builder{
+			Rpc:     ormpb.RpcOptions_builder{Add: &ormpb.RpcAdd{}, Get: &ormpb.RpcGet{}, Erase: &ormpb.RpcErase{}}.Build(),
+			Indexes: indexes,
+		}.Build())
+		return v
+	}
+	key := func() *d.FieldDescriptorProto {
+		v := &d.FieldOptions{}
+		proto.SetExtension(v, ormpb.E_Field, ormpb.FieldOptions_builder{Key: proto.Bool(true)}.Build())
+		return &d.FieldDescriptorProto{Name: proto.String("id"), Number: proto.Int32(1), Type: d.FieldDescriptorProto_TYPE_STRING.Enum(), Options: v}
+	}
+	str := func(name string, n int32) *d.FieldDescriptorProto {
+		return &d.FieldDescriptorProto{Name: proto.String(name), Number: proto.Int32(n), Type: d.FieldDescriptorProto_TYPE_STRING.Enum()}
+	}
+	index := func(name string, ref string, n int32, hidden, disabled bool) *ormpb.Index {
+		return ormpb.Index_builder{
+			Name:     proto.String(name),
+			Refs:     []*ormpb.Ref{ormpb.Ref_builder{Name: ref, Number: n}.Build()},
+			Unique:   proto.Bool(true),
+			Hidden:   proto.Bool(hidden),
+			Disabled: proto.Bool(disabled),
+		}.Build()
+	}
+	edge := &d.FieldOptions{}
+	proto.SetExtension(edge, ormpb.E_Edge, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true), Unique: proto.Bool(uniqueEdge)}.Build())
+
+	f := &d.FileDescriptorProto{
+		Name:    proto.String("t/keys.proto"),
+		Package: proto.String("t"),
+		Syntax:  proto.String("proto3"),
+		Options: &d.FileOptions{GoPackage: proto.String("example.com/t")},
+		MessageType: []*d.DescriptorProto{
+			{Name: proto.String("Lot"), Options: entity(
+				index("by_serial", "serial", 2, false, false),
+				index("by_ordinal", "ordinal", 3, true, false),
+				index("by_product", "product", 4, false, true),
+			), Field: []*d.FieldDescriptorProto{key(), str("serial", 2), str("ordinal", 3), str("product", 4)}},
+			{Name: proto.String("Holder"), Options: entity(), Field: []*d.FieldDescriptorProto{
+				key(),
+				{
+					Name: proto.String("lot"), Number: proto.Int32(2),
+					Type: d.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(".t.Lot"), Options: edge,
+				},
+			}},
+		},
+	}
+	return &pluginpb.CodeGeneratorRequest{
+		FileToGenerate: []string{f.GetName()},
+		ProtoFile:      []*d.FileDescriptorProto{f},
+	}
+}
+
+// generated is what the plugin wrote at `name`, among the files of `p`.
+func generated(t *testing.T, p *protogen.Plugin, name string) string {
+	t.Helper()
+	for _, f := range p.Response().GetFile() {
+		if f.GetName() == name {
+			return f.GetContent()
+		}
+	}
+	t.Fatalf("nothing was written at %s", name)
+	return ""
+}
+
+// The reference has a member for the key, each unique field and each unique
+// index that is not hidden, and the Pick a case for each of those and no
+// other: a hidden index has no member, and its case named a constant that is
+// not there. It is still a unique index of the table. A disabled index is no
+// index: nothing is written for it, in the schema or anywhere else.
+func TestAHiddenIndexIsNoMemberAndADisabledOneIsNoIndex(t *testing.T) {
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(keyed(false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := handler().Run(p); err != nil {
+		t.Fatal(err)
+	}
+
+	server := generated(t, p, "example.com/t/server/bare/keys.g.go")
+	for _, want := range []string{"case t.LotRef_Id_case:", "case t.LotRef_BySerial_case:"} {
+		if !strings.Contains(server, want) {
+			t.Errorf("the server does not say %s", want)
+		}
+	}
+	for _, not := range []string{"ByOrdinal", "by_ordinal", "ByProduct", "by_product"} {
+		if strings.Contains(server, not) {
+			t.Errorf("the server says %s", not)
+		}
+	}
+
+	schema := generated(t, p, "example.com/t/schema/keys.go")
+	for _, want := range []string{
+		"index.Fields(\"serial\").\n\t\t\tStorageKey(\"lot_by_serial\").\n\t\t\tUnique()",
+		"index.Fields(\"ordinal\").\n\t\t\tStorageKey(\"lot_by_ordinal\").\n\t\t\tUnique()",
+	} {
+		if !strings.Contains(schema, want) {
+			t.Errorf("the schema does not say\n%s\n\n%s", want, schema)
+		}
+	}
+	for _, not := range []string{"index.Fields(\"product\")", "lot_by_product"} {
+		if strings.Contains(schema, not) {
+			t.Errorf("the schema says %s", not)
+		}
+	}
+}
+
+// A unique edge among an entity's keys is refused, by name, before anything
+// is written, in the words protoc-gen-orm-go uses. It was a panic of the
+// server app's, `not implemented: pick unique edge`, after the schema and the
+// ent helpers had been written.
+func TestAUniqueEdgeIsRefused(t *testing.T) {
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(keyed(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = handler().Run(p)
+	want := "t.Holder.lot: the edge is unique, and this generator does not write an edge as a way to name a row"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
+	}
+	if n := len(p.Response().GetFile()); n != 0 {
+		t.Errorf("%d files were written", n)
+	}
+}

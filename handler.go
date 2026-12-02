@@ -117,6 +117,10 @@ func (h *Handler) Run(p *protogen.Plugin) (err error) {
 //     at all, fails in the ent helper; a list on both sides, in ent's own
 //     generation. Refused by name until it is written, rather than written
 //     as code that does not compile and says nothing of why.
+//   - A unique edge among an entity's keys: see work.RefKeys. Neither this
+//     generator nor the two it runs beside writes an edge as a way to name a
+//     row; it was a panic of the server app's, after the schema and the ent
+//     helpers had been written.
 //   - A proto file whose server would be written where the store is: buf
 //     keeps one of two files of one name and drops the other without a word,
 //     so the package came out missing either the store or those servers.
@@ -137,6 +141,9 @@ func (h *Handler) refuse(p *protogen.Plugin, g *graph.Graph) error {
 						"%s.%s is a list edge, and protoc-gen-orm-ent does not write one yet: declare the single side alone",
 						e.FullName(), ed.Name()))
 				}
+			}
+			if _, err := work.RefKeys(e); err != nil {
+				errs = append(errs, err)
 			}
 		}
 	}
