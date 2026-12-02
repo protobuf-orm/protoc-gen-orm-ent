@@ -3,8 +3,8 @@ module github.com/protobuf-orm/protoc-gen-orm-ent
 go 1.27.0
 
 require (
-	github.com/protobuf-orm/ent v0.0.0-20260906224055-1575ccbff508
-	github.com/protobuf-orm/protobuf-orm v0.0.0-20261125011452-a062a5dd25fc
+	github.com/protobuf-orm/ent v0.0.0-20261202134933-244a34167346
+	github.com/protobuf-orm/protobuf-orm v0.0.0-20261202065904-e7c4a7dee237
 	github.com/stretchr/testify v1.11.1
 	google.golang.org/protobuf v1.36.11
 )
@@ -22,15 +22,15 @@ require (
 	github.com/hashicorp/hcl/v2 v2.24.0 // indirect
 	github.com/mitchellh/go-wordwrap v1.0.1 // indirect
 	github.com/pmezard/go-difflib v1.0.0 // indirect
-	github.com/protobuf-orm/protoc-gen-orm-go v0.0.0-20261201194700-80c9baeecf9c // indirect
-	github.com/protobuf-orm/protoc-gen-orm-service v0.0.0-20261125031855-95c68cb76ee6 // indirect
+	github.com/protobuf-orm/protoc-gen-orm-go v0.0.0-20261202074845-983b8773c53e // indirect
+	github.com/protobuf-orm/protoc-gen-orm-service v0.0.0-20261202065935-014b3896519f // indirect
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/zclconf/go-cty v1.19.0 // indirect
 	github.com/zclconf/go-cty-yaml v1.2.0 // indirect
-	golang.org/x/mod v0.40.0 // indirect
-	golang.org/x/sync v0.22.0 // indirect
+	golang.org/x/mod v0.41.0 // indirect
+	golang.org/x/sync v0.23.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
-	golang.org/x/tools v0.49.0 // indirect
+	golang.org/x/tools v0.51.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20251111163417-95abcf5c77ba // indirect
 	google.golang.org/grpc v1.77.0 // indirect
 	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.5.1 // indirect

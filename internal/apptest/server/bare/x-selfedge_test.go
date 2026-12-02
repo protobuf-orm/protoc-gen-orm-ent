@@ -366,10 +366,19 @@ func TestSelfEdgeKeyNames(t *testing.T) {
 // be added, and stays until it is dropped.
 func TestSelfEdgeOldDatabase(t *testing.T) {
 	old := func() *schema.Table {
-		v := *migrate.PartTable
-		v.Columns = make([]*schema.Column, len(migrate.PartTable.Columns))
+		// The table's own fields, read through the pointer; a copy of the
+		// whole struct would copy the lock it holds as well.
+		p := migrate.PartTable
+		v := schema.Table{
+			Name:       p.Name,
+			Schema:     p.Schema,
+			Columns:    make([]*schema.Column, len(p.Columns)),
+			Annotation: p.Annotation,
+			Comment:    p.Comment,
+			Pos:        p.Pos,
+		}
 		byName := map[string]*schema.Column{}
-		for i, c := range migrate.PartTable.Columns {
+		for i, c := range p.Columns {
 			cc := *c
 			if strings.HasSuffix(c.Name, "_id") {
 				cc.Unique = true
@@ -378,9 +387,7 @@ func TestSelfEdgeOldDatabase(t *testing.T) {
 			byName[c.Name] = &cc
 		}
 		v.PrimaryKey = []*schema.Column{byName["id"]}
-		v.Indexes = nil
-		v.ForeignKeys = nil
-		for _, fk := range migrate.PartTable.ForeignKeys {
+		for _, fk := range p.ForeignKeys {
 			v.ForeignKeys = append(v.ForeignKeys, &schema.ForeignKey{
 				Symbol:     fk.Symbol,
 				Columns:    []*schema.Column{byName[fk.Columns[0].Name]},

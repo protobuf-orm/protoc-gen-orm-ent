@@ -9,10 +9,15 @@
 // that shadows the package in a function that uses it. Each is imported as
 // `ent<Entity>` now, and this fixture is generated and built to say so.
 //
+// And the names ent's own code used for locals, `Ctx`, `Err`, `Ok`, `M`, `I`,
+// `T` and `Name`, which ent's output did not compile with until the fork
+// imported a schema's package by an alias too.
+//
 // And Artifact, whose fields protoc-gen-go does not call what their names in
 // CamelCase would: `build` (`GetBuild_`, `Build_` in a builder), and `label`
 // beside `get_label`. And Release, unique by an index over a string, a bool
-// and an integer.
+// and an integer. And Lot, with a unique index the reference names a row by,
+// a hidden one it has no member for, and a disabled one, which is no index.
 //
 // Nothing generated here is committed, so that it adds nothing to the diff of
 // a change to the generator; CI generates it, builds it and tests it.

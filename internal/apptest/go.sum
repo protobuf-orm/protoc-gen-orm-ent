@@ -48,8 +48,12 @@ github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZb
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/protobuf-orm/ent v0.0.0-20261021205026-b333b8f2153a h1:CApsq04eNuz4HpQ2FGMB3GW+/e5JWhAj84TG6rF0KN0=
 github.com/protobuf-orm/ent v0.0.0-20261021205026-b333b8f2153a/go.mod h1:JKSVsmxOY0wMq7X+n6Kikb9T20FZHhXYwbY31ijmoM0=
+github.com/protobuf-orm/ent v0.0.0-20261202134933-244a34167346 h1:PsYjtBrxZexp94TMGy+k0/RPGsjNj13S9dbcFIJVvXQ=
+github.com/protobuf-orm/ent v0.0.0-20261202134933-244a34167346/go.mod h1:JKSVsmxOY0wMq7X+n6Kikb9T20FZHhXYwbY31ijmoM0=
 github.com/protobuf-orm/protobuf-orm v0.0.0-20261125011452-a062a5dd25fc h1:LAoozbacow/JnVvm4RS/RUHZUPE1oKpaOQb1s8nyC2g=
 github.com/protobuf-orm/protobuf-orm v0.0.0-20261125011452-a062a5dd25fc/go.mod h1:OYlbo4/9t+Hgj/XZwdgN8Z9MyViTLPHxBWLUR4+j52o=
+github.com/protobuf-orm/protobuf-orm v0.0.0-20261202065904-e7c4a7dee237 h1:KSsRO1wGnUNN/r0ByTDpJ9eMaXEpEv3cNrB0jstdrsg=
+github.com/protobuf-orm/protobuf-orm v0.0.0-20261202065904-e7c4a7dee237/go.mod h1:OYlbo4/9t+Hgj/XZwdgN8Z9MyViTLPHxBWLUR4+j52o=
 github.com/rogpeppe/go-internal v1.16.0 h1:O9DK+vNMDVGLr2BeZqmpLeMjiMNkuXfcqntWbZV6S5g=
 github.com/rogpeppe/go-internal v1.16.0/go.mod h1:DrUVZyrJU+txYW5/1kwtXQSMFio52ZOxX7yM1VHvnxs=
 github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=

@@ -1,0 +1,66 @@
+edition = "2023";
+
+package nametest;
+
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// Lot has a unique index of each kind there is: `serial`, which the
+// reference names a row by; `placement`, which is hidden, and so a unique
+// index of the table that the reference has no member for; and `ordinal`,
+// which is disabled, and so no index at all.
+message Lot {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  string serial = 2;
+  string product = 3;
+  int32 ordinal = 4;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}}
+    indexes: [
+      {
+        name: "serial"
+        refs: [
+          {
+            name: "serial"
+            number: 2
+          }
+        ]
+        unique: true
+      },
+      {
+        name: "placement"
+        refs: [
+          {
+            name: "product"
+            number: 3
+          },
+          {
+            name: "ordinal"
+            number: 4
+          }
+        ]
+        unique: true
+        hidden: true
+      },
+      {
+        name: "ordinal"
+        refs: [
+          {
+            name: "ordinal"
+            number: 4
+          }
+        ]
+        unique: true
+        disabled: true
+      }
+    ]
+  };
+}

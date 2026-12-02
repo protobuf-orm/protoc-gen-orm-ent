@@ -204,8 +204,11 @@ func needsOf(g *graph.Graph) needs {
 			if !n.pick[name] {
 				continue
 			}
-			for idx := range e.Indexes() {
-				if !idx.IsUnique() {
+			// The members of the reference, as xPick writes a case for: a
+			// hidden index has none, and composes no Pick.
+			for _, k := range work.MustRefKeys(e) {
+				idx, ok := k.(graph.Index)
+				if !ok {
 					continue
 				}
 				for p := range idx.Props() {

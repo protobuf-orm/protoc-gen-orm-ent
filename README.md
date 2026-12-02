@@ -446,6 +446,13 @@ and so does a unique field an entity that erases softly promotes to a partial
 index. Two indexes of one entity stored as one name are refused, and so is a
 declared name longer than PostgreSQL keeps (63 bytes, with the table's).
 
+A unique index names a row in the entity's reference, `<Entity>Ref`, and
+`<Entity>Pick` reads it -- unless it is `hidden`: then it is a unique index of
+the table like another, and the reference has no member for it, so nothing is
+written to name a row by it. A `disabled` index is no index, written nowhere.
+A unique edge is refused, naming it: neither this generator nor the two it runs
+beside writes an edge as a way to name a row.
+
 A database made before this holds every declared index under ent's name. The
 first migration makes each again under its own and leaves the old one, so
 rename them first -- `ALTER INDEX IF EXISTS <table>_<columns> RENAME TO
@@ -465,6 +472,17 @@ apptest.Counter has Patch and no Get, and protoc-gen-orm-ent needs a Get for it:
 This is this generator's limit, not a rule of protobuf-orm's. `Add`, `AddMany`
 and `Erase` read nothing back through `Get` and need none.
 
+**An edge is single.** A list edge -- a repeated message field that is an edge
+-- is refused, every one by name, before anything is written:
+
+```
+apptest.Group.members is a list edge, which protoc-gen-orm-ent does not write: declare the single side alone, and read the list by the other entity's List filtered by its edge
+```
+
+The single side holds the key, and the list is that side read the other way:
+the other entity's `List`, which an app writes by hand, filtered by its edge
+to this one.
+
 **An entity's name meets no lower-case name the generated code uses.** ent puts
 an entity's predicates and columns in a package named after it in lower case,
 and every generated file imports that package as `ent<Entity>`
@@ -478,10 +496,18 @@ named after each entity, and both are what an app calls. So is a proto file
 whose server would be written to the store's own file (`store.proto`, as
 `server/bare/store.g.go`).
 
-ent has names of its own it refuses (`Value`, `Query`, `Client`, …), and
-others it accepts and writes code for that does not compile (`Tx`, `Ent`,
-`Predicate`, and those whose lower case is a local of its own: `Ctx`, `Err`,
-`Ok`, `M`, `I`); those are ent's.
+ent has names of its own it refuses: `Value`, `Query`, `Client`, …, and the
+seventeen whose package, type or file is one it generates beside the schema's
+-- `Tx`, `Ent`, `Predicate`, `Dialect`, `Migrate`, `Runtime`, … -- which pass
+this plugin and are refused by `ent generate`, one at a time:
+
+```
+entc/gen: create type Dialect: schema lowercase name conflicts with the method Dialect of the generated Client, which the Client's field for the schema meets: "dialect"
+```
+
+Those are ent's. Every other name is safe from ent's own code, which imports a
+schema's package by an alias, `ent<pkg>`, so that an entity called after one
+of its locals -- `Ctx`, `Err`, `Ok`, `M`, `I`, `T`, `Name` -- builds.
 
 ## Usage
 

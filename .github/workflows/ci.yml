@@ -55,6 +55,8 @@ jobs:
       - run: go test ./... -count=1
         working-directory: runtime
 
+      - run: go vet ./...
+        working-directory: internal/apptest
       - run: go test ./... -count=1
         working-directory: internal/apptest
 

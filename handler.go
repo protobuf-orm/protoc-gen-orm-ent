@@ -111,12 +111,16 @@ func (h *Handler) Run(p *protogen.Plugin) (err error) {
 //
 //   - An entity named after a field or a method of the generated Store or
 //     Server: see storeapp.Members.
-//   - A list edge: the conversion to a message writes it as the single
-//     edge it is not, and no form of one has built -- one declared `from` a
-//     single edge, to another entity or to its own kind, or with no inverse
-//     at all, fails in the ent helper; a list on both sides, in ent's own
-//     generation. Refused by name until it is written, rather than written
-//     as code that does not compile and says nothing of why.
+//   - A list edge, for good: the list side of a relation is read by the
+//     other entity's List, filtered by its edge to this one, and this
+//     generator writes the single side only. It was written as code that
+//     does not compile and said nothing of why -- the conversion to a
+//     message wrote it as the single edge it is not, and a list on both
+//     sides failed in ent's own generation.
+//   - A unique edge among an entity's keys: see work.RefKeys. Neither this
+//     generator nor the two it runs beside writes an edge as a way to name a
+//     row; it was a panic of the server app's, after the schema and the ent
+//     helpers had been written.
 //   - A proto file whose server would be written where the store is: buf
 //     keeps one of two files of one name and drops the other without a word,
 //     so the package came out missing either the store or those servers.
@@ -134,9 +138,12 @@ func (h *Handler) refuse(p *protogen.Plugin, g *graph.Graph) error {
 			for ed := range e.Edges() {
 				if ed.IsList() {
 					errs = append(errs, fmt.Errorf(
-						"%s.%s is a list edge, and protoc-gen-orm-ent does not write one yet: declare the single side alone",
+						"%s.%s is a list edge, which protoc-gen-orm-ent does not write: declare the single side alone, and read the list by the other entity's List filtered by its edge",
 						e.FullName(), ed.Name()))
 				}
+			}
+			if _, err := work.RefKeys(e); err != nil {
+				errs = append(errs, err)
 			}
 		}
 	}
