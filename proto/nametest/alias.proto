@@ -1,0 +1,118 @@
+edition = "2023";
+
+package nametest;
+
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// Names whose lower case is a parameter or a local of the code ent generates
+// for a schema. ent imported a schema's package under that name, and the
+// local shadowed it, so an app with one of these did not compile, in ent's
+// own output: `ctx.Id undefined`, `t.Table undefined`, `m.FieldName
+// undefined`. protobuf-orm/ent#27 imports every schema's package by an alias,
+// `ent<pkg>`, and these build.
+//
+// Not `Next`, which does not build for protoc-gen-orm-go's reason: the
+// package it writes declares Middleware, whose method Next answers a Server,
+// and Server a method named after each entity.
+
+// Ctx: `ctx`.
+message Ctx {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// Err: `err`.
+message Err {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+  Ctx ctx = 3 [(orm.edge) = {nullable: true}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// Ok: `ok`.
+message Ok {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// M: `m`.
+message M {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// I: `i`.
+message I {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// T: `t`.
+message T {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// Name: `name`.
+message Name {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+  string name = 2 [(orm.field) = {default: ""}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}

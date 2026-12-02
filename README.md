@@ -496,10 +496,18 @@ named after each entity, and both are what an app calls. So is a proto file
 whose server would be written to the store's own file (`store.proto`, as
 `server/bare/store.g.go`).
 
-ent has names of its own it refuses (`Value`, `Query`, `Client`, …), and
-others it accepts and writes code for that does not compile (`Tx`, `Ent`,
-`Predicate`, and those whose lower case is a local of its own: `Ctx`, `Err`,
-`Ok`, `M`, `I`); those are ent's.
+ent has names of its own it refuses: `Value`, `Query`, `Client`, …, and the
+seventeen whose package, type or file is one it generates beside the schema's
+-- `Tx`, `Ent`, `Predicate`, `Dialect`, `Migrate`, `Runtime`, … -- which pass
+this plugin and are refused by `ent generate`, one at a time:
+
+```
+entc/gen: create type Dialect: schema lowercase name conflicts with the method Dialect of the generated Client, which the Client's field for the schema meets: "dialect"
+```
+
+Those are ent's. Every other name is safe from ent's own code, which imports a
+schema's package by an alias, `ent<pkg>`, so that an entity called after one
+of its locals -- `Ctx`, `Err`, `Ok`, `M`, `I`, `T`, `Name` -- builds.
 
 ## Usage
 

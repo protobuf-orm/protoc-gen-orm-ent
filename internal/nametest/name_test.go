@@ -69,3 +69,30 @@ func TestARecordPointsAtARequest(t *testing.T) {
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// An Err, a local of ent's code, pointing at a Ctx, another, is written and
+// read back through ent's packages of both: ent imported each under its own
+// name, which the local shadowed.
+func TestAnErrPointsAtACtx(t *testing.T) {
+	x := require.New(t)
+	ctx := t.Context()
+	s := newServer(t)
+
+	c, err := s.Ctx().Add(ctx, nametest.CtxAddRequest_builder{Name: ptr("held")}.Build())
+	x.NoError(err)
+
+	v, err := s.Err().Add(ctx, nametest.ErrAddRequest_builder{
+		Name: ptr("raised"),
+		Ctx:  c.Ref(),
+	}.Build())
+	x.NoError(err)
+
+	got, err := s.Err().Get(ctx, v.Pick().WithSelect(func(m *nametest.ErrSelect) {
+		m.SetAll(true)
+		m.SetCtx(nametest.CtxSelect_builder{All: ptr(true)}.Build())
+	}))
+	x.NoError(err)
+	x.Equal("raised", got.GetName())
+	x.Equal(c.GetId(), got.GetCtx().GetId())
+	x.Equal("held", got.GetCtx().GetName())
+}
