@@ -37,18 +37,26 @@ import (
 // one mistake a default exists to prevent. So is a non-empty default on a
 // field whose default is made rather than written -- bytes, a key, a time, a
 // message -- since there is nothing for it to have said.
+//
+// What is refused is refused before anything is written, by [DefaultOf]; this
+// is asked after, where a refusal is this generator's mistake.
 func Default(p graph.Field) (string, bool) {
-	if !p.HasDefault() {
-		return "", false
-	}
-
-	opts, _ := proto.GetExtension(p.Descriptor().Options(), ormpb.E_Field).(*ormpb.FieldOptions)
-	v, ok, err := ParseDefault(p.Type(), p.Descriptor().Enum(), opts.GetDefault())
+	v, ok, err := DefaultOf(p)
 	if err != nil {
 		panic(fmt.Errorf("%s: %w", p.FullName(), err))
 	}
 
 	return v, ok
+}
+
+// DefaultOf is [Default], and why the default is refused when it is.
+func DefaultOf(p graph.Field) (string, bool, error) {
+	if !p.HasDefault() {
+		return "", false, nil
+	}
+
+	opts, _ := proto.GetExtension(p.Descriptor().Options(), ormpb.E_Field).(*ormpb.FieldOptions)
+	return ParseDefault(p.Type(), p.Descriptor().Enum(), opts.GetDefault())
 }
 
 // ParseDefault is [Default] for a type, the enum its values are named by when it

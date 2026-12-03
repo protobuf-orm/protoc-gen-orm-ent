@@ -16,7 +16,7 @@ require (
 	github.com/lib/pq v1.12.3
 	github.com/mattn/go-sqlite3 v1.14.32
 	github.com/protobuf-orm/ent v0.0.0-20261202134933-244a34167346
-	github.com/protobuf-orm/protobuf-orm v0.0.0-20261202065904-e7c4a7dee237
+	github.com/protobuf-orm/protobuf-orm v0.0.0-20261202191731-2dc3819c8430
 	github.com/protobuf-orm/protoc-gen-orm-ent/runtime v0.0.0-20260902051406-e51c5bac76bc
 	github.com/stretchr/testify v1.11.1
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20251111163417-95abcf5c77ba

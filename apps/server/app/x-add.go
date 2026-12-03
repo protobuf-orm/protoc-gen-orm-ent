@@ -121,8 +121,6 @@ func (w *fileWork) xAddCreate() {
 			}
 
 			switch t {
-			case ormpb.Type_TYPE_ENUM:
-				set(fmt.Sprintf("int32(%s)", u))
 			case ormpb.Type_TYPE_UUID:
 				w.P("	if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(", u, "); err != nil {")
 				w.P("		return nil, nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", name, ": %s\", err)")
@@ -135,16 +133,14 @@ func (w *fileWork) xAddCreate() {
 				// database keeps. See the store's `written`.
 				set("written(" + u + ".AsTime())")
 			default:
-				set(u)
+				set(work.ToEnt(p, u))
 			}
 
 		case graph.Edge:
+			// The key as ent holds it, which is what GetKey answers with, and
+			// as the target's message holds it for the answer.
 			m := p.Target()
-			k := "k"
-			switch m.Key().Type() {
-			case ormpb.Type_TYPE_UUID:
-				k += "[:]"
-			}
+			k := w.xKeyGoValue("k", m.Key())
 
 			w.P("	if k, err := ", m.Name(), "GetKey(ctx, st.Db, req.", fs.Get(req, p.Name()), "()); err != nil {")
 			w.P("		return nil, nil, err")

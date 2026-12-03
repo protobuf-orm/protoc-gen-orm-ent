@@ -39,20 +39,11 @@ func (a *App) Run(ctx context.Context, p *protogen.Plugin, g *graph.Graph) error
 	}
 
 	// Refused before anything is written, every entity at once, so a schema
-	// with two such names is told of both.
-	for _, f := range p.Files {
-		for _, m := range f.Messages {
-			entity, ok := g.Entities[m.Desc.FullName()]
-			if !ok {
-				continue
-			}
-			if err := refuseInverseNames(entity); err != nil {
-				handle_err(err)
-			}
-		}
-	}
-	if len(errs) > 0 {
-		return errors.Join(errs...)
+	// with two such names is told of both. The handler asks it before any
+	// app runs, with the others' refusals; it is asked here as well so that
+	// this app run alone writes nothing it refuses.
+	if err := Refuse(p, g); err != nil {
+		return err
 	}
 
 	w := work.NewWork()

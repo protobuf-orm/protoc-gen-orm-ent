@@ -81,7 +81,7 @@ func (w *fileWork) xPick() {
 			case ormpb.Type_TYPE_TIME:
 				w.P("		return ", eq, "(", get, ".AsTime()), nil")
 			default:
-				w.P("		return ", eq, "(", get, "), nil")
+				w.P("		return ", eq, "(", work.ToEnt(p_, get), "), nil")
 			}
 		case graph.Index:
 			w.P("	case ", pkg.Ident(fs.Case(ref, p.Name())), ":")
@@ -110,7 +110,7 @@ func (w *fileWork) xPick() {
 						// row at that time, whatever its desk.
 						w.P("		ps = append(ps, ", eq, "(", get, ".AsTime()))")
 					default:
-						w.P("		ps = append(ps, ", eq, "(", get, "))")
+						w.P("		ps = append(ps, ", eq, "(", work.ToEnt(p_, get), "))")
 					}
 				case graph.Edge:
 					// The Pick is the target's, since it is the target that is

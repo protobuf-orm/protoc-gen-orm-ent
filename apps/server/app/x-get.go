@@ -1,7 +1,6 @@
 package app
 
 import (
-	"github.com/protobuf-orm/protobuf-orm/graph/gogen"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 )
@@ -49,7 +48,9 @@ func (w *fileWork) xGet() {
 
 func (w *fileWork) xGetKey() {
 	k := w.Entity.Key()
-	t := gogen.GoTypeOf(k, w.QualifiedGoIdent)
+	// As ent holds it: the key is what this hands to ent next, and a Change
+	// carries the key ent handed back.
+	t := work.EntGoType(k, w.QualifiedGoIdent)
 
 	name := w.Entity.Name()
 	w.P("func ", name, "GetKey(",
@@ -71,7 +72,7 @@ func (w *fileWork) xGetKey() {
 		w.P("			return v, nil")
 		w.P("		}")
 	default:
-		w.P("		return ref.", fs.Get(ref, k.Name()), "(), nil")
+		w.P("		return ", work.ToEnt(k, "ref."+fs.Get(ref, k.Name())+"()"), ", nil")
 	}
 	w.P("	}")
 	w.P("")

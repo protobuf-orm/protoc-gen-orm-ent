@@ -285,14 +285,9 @@ func xEdgeFields(w *work.FileWork) {
 			continue
 		}
 
+		// A prop of this name is refused before anything is written: see
+		// refuseEdgeKeys.
 		name := work.EdgeField(p.Name())
-		for f := range w.Entity.Fields() {
-			if f.Name() == name {
-				panic(fmt.Sprintf(
-					"%s: an edge named %q needs the field %q for its key, and this entity declares one",
-					w.Entity.FullName(), p.Name(), name))
-			}
-		}
 
 		key := p.Target().Key()
 		id, ctor, chain := fieldBuilder(w, key)

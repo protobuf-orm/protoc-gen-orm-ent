@@ -372,6 +372,11 @@ builder:
 | `UUID` / `TIME`                        | `field.UUID` / `field.Time`     |
 | `JSON`, `map<>`, repeated              | `field.JSON`          |
 
+An enum is an `int32` to ent and its own Go type to the proto (`Grade`,
+`Unit_Kind`), so a value is converted wherever it crosses: a reference by an
+enum, a unique field or a member of an index, an `Add`, and a key that is an
+enum, which ent holds and `<Entity>GetKey` answers as an `int32`.
+
 On a repeated field, `type` says what the elements are and does not change how
 they are kept. A list is a JSON array of the proto's own element type, whatever
 its type says. `repeated bytes` with `TYPE_UUID` is `field.Json("…", [][]byte{})`,
@@ -490,11 +495,32 @@ and every generated file imports that package as `ent<Entity>`
 is neither a second declaration of a helper nor shadowed by a local.
 
 An entity named after a field or a method of the generated `Store` or
-`Server` -- `Db`, `Rec`, `Scope`, `Mint`, `Now`, `Store`, `WithDriver`, and
-the unexported ones -- is refused, naming the member: `Server` has a method
+`Server` -- `Db`, `Rec`, `Scope`, `Mint`, `Now`, `Store`, `WithDriver` -- is
+refused, naming the member (an unexported one, `now`, is refused by
+protobuf-orm first, since Go names the message `Now`): `Server` has a method
 named after each entity, and both are what an app calls. So is a proto file
 whose server would be written to the store's own file (`store.proto`, as
 `server/bare/store.g.go`).
+
+**A prop is not named as an edge's key.** A single edge keeps its key in a
+field of its own, `<edge>_id`, so a field or an edge called that is refused,
+with every other reason the schema cannot be written, at once and before
+anything is written -- two indexes stored as one name, a default the field's
+type does not read, a field typed as a message or encoded as a group, an edge
+with a default:
+
+```
+apptest.Seat.tenant_id: protoc-gen-orm-ent keeps the key of the edge tenant in a field tenant_id, and this field is called that; name the field otherwise
+```
+
+**A field meets no method this generator writes on the entity.** ent writes
+each field onto the entity's type, `proto` as `Proto`, and this generator writes
+`Proto()` there. Such a field is refused, every one by name, before anything is
+written:
+
+```
+apptest.Note.proto: ent writes the field as Proto on the type of the entity, and Proto is already a method protoc-gen-orm-ent writes on it; name the field otherwise
+```
 
 ent has names of its own it refuses: `Value`, `Query`, `Client`, …, and the
 seventeen whose package, type or file is one it generates beside the schema's

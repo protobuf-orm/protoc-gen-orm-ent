@@ -1,0 +1,75 @@
+edition = "2023";
+
+package nametest;
+
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// Grade is an enum declared at the top of its file.
+enum Grade {
+  GRADE_UNSPECIFIED = 0;
+  GRADE_A = 1;
+  GRADE_B = 2;
+}
+
+// Spindle names a row by an enum of each kind there is: `grade`, a top-level
+// enum, and `slot`, one declared inside the message, each a unique field;
+// and `place`, a unique index of a string and one of each. Its `gauge` is an
+// edge to an entity whose key is an enum.
+message Spindle {
+  enum Kind {
+    KIND_UNSPECIFIED = 0;
+    KIND_LEFT = 1;
+    KIND_RIGHT = 2;
+  }
+
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  Grade grade = 2 [(orm.field) = {unique: true}];
+  Kind slot = 3 [(orm.field) = {unique: true}];
+
+  string rack = 4;
+  Grade tier = 5;
+  Kind side = 6;
+
+  Gauge gauge = 7 [(orm.edge) = {nullable: true}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}}
+    indexes: [{
+      name: "place"
+      refs: [
+        {
+          name: "rack"
+          number: 4
+        },
+        {
+          name: "tier"
+          number: 5
+        },
+        {
+          name: "side"
+          number: 6
+        }
+      ]
+      unique: true
+    }]
+  };
+}
+
+// Gauge is keyed by an enum: ent holds it as an `int32`, and a reference to
+// a Gauge names it by the enum.
+message Gauge {
+  Grade id = 1 [(orm.field) = {key: true}];
+  string name = 2;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}}
+  };
+}
