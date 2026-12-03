@@ -502,6 +502,15 @@ named after each entity, and both are what an app calls. So is a proto file
 whose server would be written to the store's own file (`store.proto`, as
 `server/bare/store.g.go`).
 
+**A field meets no method this generator writes on the entity.** ent writes
+each field onto the entity's type, `proto` as `Proto`, and this generator writes
+`Proto()` there. Such a field is refused, every one by name, before anything is
+written:
+
+```
+apptest.Note.proto: ent writes the field as Proto on the type of the entity, and Proto is already a method protoc-gen-orm-ent writes on it; name the field otherwise
+```
+
 ent has names of its own it refuses: `Value`, `Query`, `Client`, …, and the
 seventeen whose package, type or file is one it generates beside the schema's
 -- `Tx`, `Ent`, `Predicate`, `Dialect`, `Migrate`, `Runtime`, … -- which pass

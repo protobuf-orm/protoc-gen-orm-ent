@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
+	entapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/ent/app"
 	storeapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/store/app"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
@@ -510,6 +511,44 @@ func TestAUniqueEdgeIsRefused(t *testing.T) {
 
 	err = handler().Run(p)
 	want := "t.Holder.lot: the edge is unique, and this generator does not write an edge as a way to name a row"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
+	}
+	if n := len(p.Response().GetFile()); n != 0 {
+		t.Errorf("%d files were written", n)
+	}
+}
+
+// A field ent writes onto the entity's type under the name of a method this
+// generator writes there is refused, saying which; every one of them at once,
+// and nothing is written.
+func TestAFieldNamedAfterAMethodOfTheEntityIsRefused(t *testing.T) {
+	ms := entapp.Members()
+	if !slices.ContainsFunc(ms, func(m entapp.Member) bool { return m.Name == "Proto" }) {
+		t.Errorf("Proto is not among the methods written on the entity: %v", ms)
+	}
+	for _, m := range ms {
+		// Refuse knows how a field meets a method of the entity's type, and
+		// not one of a builder's.
+		if m.Of != "Probe" {
+			t.Errorf("%s is written on %s, which Refuse does not know how a field meets", m.Name, m.Of)
+		}
+	}
+
+	req := schemaRequest(map[string][]string{"x.proto": {"Note", "Shelf", "Tag"}})
+	str := d.FieldDescriptorProto_TYPE_STRING.Enum()
+	note, shelf, tag := req.ProtoFile[0].MessageType[0], req.ProtoFile[0].MessageType[1], req.ProtoFile[0].MessageType[2]
+	note.Field = append(note.Field, &d.FieldDescriptorProto{Name: proto.String("proto"), Number: proto.Int32(2), Type: str})
+	shelf.Field = append(shelf.Field, &d.FieldDescriptorProto{Name: proto.String("Proto"), Number: proto.Int32(2), Type: str})
+	tag.Field = append(tag.Field, &d.FieldDescriptorProto{Name: proto.String("protos"), Number: proto.Int32(2), Type: str})
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = handler().Run(p)
+	want := "t.Note.proto: ent writes the field as Proto on the type of the entity, and Proto is already a method protoc-gen-orm-ent writes on it; name the field otherwise\n" +
+		"t.Shelf.Proto: ent writes the field as Proto on the type of the entity, and Proto is already a method protoc-gen-orm-ent writes on it; name the field otherwise"
 	if err == nil || err.Error() != want {
 		t.Errorf("got  %v\nwant %q", err, want)
 	}

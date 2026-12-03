@@ -9,6 +9,7 @@ import (
 	"text/template"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
+	entapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/ent/app"
 	storeapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/store/app"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 	"google.golang.org/protobuf/compiler/protogen"
@@ -111,6 +112,9 @@ func (h *Handler) Run(p *protogen.Plugin) (err error) {
 //
 //   - An entity named after a field or a method of the generated Store or
 //     Server: see storeapp.Members.
+//   - A field, or an edge's key, that ent writes onto the entity's type under
+//     the name of a method this generator writes there, `proto` beside
+//     `Proto()`: see entapp.Members.
 //   - A list edge, for good: the list side of a relation is read by the
 //     other entity's List, filtered by its edge to this one, and this
 //     generator writes the single side only. It was written as code that
@@ -127,7 +131,7 @@ func (h *Handler) Run(p *protogen.Plugin) (err error) {
 //     The store's file keeps its name, since an app that regenerated would
 //     keep the old one beside the new.
 func (h *Handler) refuse(p *protogen.Plugin, g *graph.Graph) error {
-	errs := []error{storeapp.Refuse(p, g)}
+	errs := []error{storeapp.Refuse(p, g), entapp.Refuse(p, g)}
 
 	for _, f := range p.Files {
 		for _, m := range f.Messages {
