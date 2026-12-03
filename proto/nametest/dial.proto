@@ -1,0 +1,39 @@
+edition = "2023";
+
+package nametest;
+
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// Dial is keyed by an integer the schema names `serial`, and Notch by an enum
+// it names `grade`: ent calls each key `id`, and the column keeps the
+// schema's name. A Dial points at a Notch.
+message Dial {
+  int64 serial = 1 [(orm.field) = {key: true}];
+  string name = 2;
+
+  Notch notch = 3 [(orm.edge) = {nullable: true}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}
+
+// Rank is declared in this file: protoc-gen-orm-service writes a contract
+// for a key of an enum declared in another file without importing it.
+enum Rank {
+  RANK_UNSPECIFIED = 0;
+  RANK_A = 1;
+  RANK_B = 2;
+}
+
+message Notch {
+  Rank grade = 1 [(orm.field) = {key: true}];
+  string name = 2;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}

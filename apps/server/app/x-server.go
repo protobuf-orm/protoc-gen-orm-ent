@@ -83,7 +83,7 @@ func (w *fileWork) xNarrow() {
 		// list -- where nothing would say so.
 		w.P("")
 		w.P("	// A row that was erased is not a row a read answers with.")
-		w.P("	ps = append(ps, ", w.entOf(w.Entity, work.Name(del.Name()).Ent()+"IsNil"), "())")
+		w.P("	ps = append(ps, ", w.entOf(w.Entity, work.EntName(del).Ent()+"IsNil"), "())")
 	}
 	w.P("	if p != nil {")
 	w.P("		ps = append(ps, p)")

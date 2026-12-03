@@ -46,3 +46,25 @@ func IndexKey(e graph.Entity, index string) string { return TableOf(e) + "_" + i
 // 63 bytes of a name and drops the rest without a word, so two keys longer than
 // that which begin alike are one index to it.
 const MaxIndexKey = 63
+
+// EntKey is what ent calls the key of every entity, whatever the schema calls
+// it: its field is `id` in an ent schema, `Id` on the entity's type, and its
+// predicates are `IdEQ` and the like. The column keeps the schema's name.
+const EntKey = "id"
+
+// EntName is what ent calls the field `f`: [EntKey] for its entity's key, and
+// its own name for any other. Every identifier this generator hands to ent for
+// a field is made from it -- the field in the schema, `Set…`, `…EQ`, `Field…`
+// and the member `Proto()` reads -- and every one it hands to the proto, a
+// getter, a setter, a member of a reference, from the field's own name.
+//
+// The key was written by its own name, `ident`, and ent added a key of its
+// own beside it, an integer called `id`: an entity keyed by anything but `id`
+// did not build, `cannot use k (variable of array type uuid.UUID) as int value
+// in argument to IdEQ`.
+func EntName(f graph.Field) Name {
+	if f == f.Entity().Key() {
+		return EntKey
+	}
+	return Name(f.Name())
+}

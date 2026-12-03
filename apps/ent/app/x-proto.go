@@ -18,7 +18,8 @@ func xProto(w *work.FileWork) {
 
 		switch p := p.(type) {
 		case graph.Field:
-			v := "e." + name.Ent()
+			// ent's member for it, `Id` for the key whatever it is called.
+			v := "e." + work.EntName(p).Ent()
 
 			is_nillable := p.IsNullable() && p != w.Entity.Key()
 			if is_nillable {

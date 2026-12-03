@@ -47,7 +47,7 @@ func (w *fileWork) xPick() {
 		w.P("		return nil, err")
 		w.P("	}")
 		w.P("")
-		w.P("	return ", x("And"), "(", x(work.Name(del.Name()).Ent()+"IsNil"), "(), p), nil")
+		w.P("	return ", x("And"), "(", x(work.EntName(del).Ent()+"IsNil"), "(), p), nil")
 		w.P("}")
 		w.P("")
 	}
@@ -66,7 +66,7 @@ func (w *fileWork) xPick() {
 		name_p := work.Name(p.Name())
 		switch p_ := p.(type) {
 		case graph.Field:
-			eq := x(name_p.Ent() + "EQ")
+			eq := x(work.EntName(p_).Ent() + "EQ")
 
 			get := "req." + fs.Get(ref, p.Name()) + "()"
 			w.P("	case ", pkg.Ident(fs.Case(ref, p.Name())), ":")
@@ -91,10 +91,10 @@ func (w *fileWork) xPick() {
 			w.P("		ps := make([]", predicate, ", 0, ", len(slices.Collect(p_.Props())), ")")
 			for p := range p_.Props() {
 				name := work.Name(p.Name())
-				eq := x(name.Ent() + "EQ")
 				get := "k." + fs.Get(key, p.Name()) + "()"
 				switch p_ := p.(type) {
 				case graph.Field:
+					eq := x(work.EntName(p_).Ent() + "EQ")
 					t := p_.Type()
 					switch t {
 					case ormpb.Type_TYPE_UUID:

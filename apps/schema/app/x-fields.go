@@ -206,7 +206,9 @@ func xFields(w *work.FileWork) {
 		id, ctor, chain := fieldBuilder(w, p)
 		t := p.Type()
 
-		name := p.Name()
+		// ent's name for it, which is `id` for the key whatever the schema
+		// calls it; the column keeps the schema's name.
+		name := string(work.EntName(p))
 		builder := w.QualifiedGoIdent(work.PkgField.Ident(id))
 		if ctor == "" {
 			fmt.Fprintf(w, "		%s(%q)%s", builder, name, chain)
@@ -215,6 +217,10 @@ func xFields(w *work.FileWork) {
 		}
 
 		is_key := p == w.Entity.Key()
+		if name != p.Name() {
+			w.P(".")
+			fmt.Fprintf(w, "			StorageKey(%q)", p.Name())
+		}
 		// Not for a field whose uniqueness had to become a partial index; see
 		// promotedUniques. Written here as well it would be a second, total
 		// constraint over the same column, and the total one is the one that

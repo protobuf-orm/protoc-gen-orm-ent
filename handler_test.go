@@ -676,3 +676,37 @@ func TestAPatchByAKeyNoValueIsWrittenOfIsRefused(t *testing.T) {
 		t.Errorf("got  %v\nwant %q", err, want)
 	}
 }
+
+// A prop named `id` beside a key named otherwise is refused, a field and an
+// edge, every one at once, and nothing is written: ent calls the key `id`
+// whatever the schema calls it, and the two would be one name to it. An
+// entity keyed by `ident` with nothing else of the name is not.
+func TestAnIdBesideAKeyNamedOtherwiseIsRefused(t *testing.T) {
+	req := schemaRequest(map[string][]string{"x.proto": {"Badge", "Card", "Plain"}})
+	str := d.FieldDescriptorProto_TYPE_STRING.Enum()
+	badge, card, plain := req.ProtoFile[0].MessageType[0], req.ProtoFile[0].MessageType[1], req.ProtoFile[0].MessageType[2]
+	badge.Field[0].Name = proto.String("ident")
+	badge.Field = append(badge.Field, &d.FieldDescriptorProto{Name: proto.String("id"), Number: proto.Int32(2), Type: str})
+	card.Field[0].Name = proto.String("code")
+	edge := &d.FieldOptions{}
+	proto.SetExtension(edge, ormpb.E_Edge, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true)}.Build())
+	card.Field = append(card.Field, &d.FieldDescriptorProto{
+		Name: proto.String("id"), Number: proto.Int32(2),
+		Type: d.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(".t.Plain"), Options: edge,
+	})
+	plain.Field[0].Name = proto.String("ident")
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = handler().Run(p)
+	want := "t.Badge.id: ent calls the key of every entity id, and the key of this one, ident, is written as that; name the field otherwise, or name the key id\n" +
+		"t.Card.id: ent calls the key of every entity id, and the key of this one, code, is written as that; name the edge otherwise, or name the key id"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
+	}
+	if n := len(p.Response().GetFile()); n != 0 {
+		t.Errorf("%d files were written", n)
+	}
+}
