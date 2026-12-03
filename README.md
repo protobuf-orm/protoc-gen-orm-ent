@@ -490,8 +490,9 @@ and every generated file imports that package as `ent<Entity>`
 is neither a second declaration of a helper nor shadowed by a local.
 
 An entity named after a field or a method of the generated `Store` or
-`Server` -- `Db`, `Rec`, `Scope`, `Mint`, `Now`, `Store`, `WithDriver`, and
-the unexported ones -- is refused, naming the member: `Server` has a method
+`Server` -- `Db`, `Rec`, `Scope`, `Mint`, `Now`, `Store`, `WithDriver` -- is
+refused, naming the member (an unexported one, `now`, is refused by
+protobuf-orm first, since Go names the message `Now`): `Server` has a method
 named after each entity, and both are what an app calls. So is a proto file
 whose server would be written to the store's own file (`store.proto`, as
 `server/bare/store.g.go`).

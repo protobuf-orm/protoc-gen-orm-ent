@@ -1,6 +1,7 @@
 package main
 
 import (
+	"go/token"
 	"maps"
 	"slices"
 	"strings"
@@ -163,6 +164,12 @@ func TestAnEntityNamedAfterAMemberOfTheStoreIsRefused(t *testing.T) {
 			err := handler().Run(schema(t, map[string][]string{"x.proto": {m.Name}}))
 			want := "t." + m.Name + ": the generated Server has a method named after each entity, and " +
 				m.Name + " is already a " + m.Kind + " of the generated " + m.Of + "; name the entity otherwise"
+			if !token.IsExported(m.Name) {
+				// protobuf-orm refuses it first: protoc-gen-go names the
+				// message otherwise.
+				want = "parse entity at t/x.proto: t." + m.Name + ": an entity is written into Go by its name, and protoc-gen-go names this message \"" +
+					strings.ToUpper(m.Name[:1]) + m.Name[1:] + "\": name the entity so"
+			}
 			if err == nil || err.Error() != want {
 				t.Errorf("got  %v\nwant %q", err, want)
 			}
