@@ -1,7 +1,6 @@
 package app
 
 import (
-	"github.com/protobuf-orm/ent/entc/gen"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 )
 
@@ -12,7 +11,7 @@ func (w *fileWork) xSelectKey() {
 	w.P("func select", name_x, "Key(",
 		/* */ "q *", w.ent.Ident(name_x+"Query"),
 		") {")
-	w.P("	q.Select(", x("Field"+gen.Pascal(w.Entity.Key().Name())), ")")
+	w.P("	q.Select(", x("Field"+work.EntName(w.Entity.Key()).Ent()), ")")
 	w.P("}")
 	w.P("")
 }
@@ -32,13 +31,12 @@ func (w *fileWork) xSelectedFields() {
 	w.P("")
 	w.P("	vs := make([]string, 0, len(", x("Columns"), "))")
 	for p := range w.Entity.Fields() {
-		name_p := work.Name(p.Name())
 		if p != w.Entity.Key() {
 			w.P("	if m.", fs.Get(sel, p.Name()), "() {")
 		} else {
 			w.P("	{")
 		}
-		w.P("		vs = append(vs, ", x("Field"+name_p.Ent()), ")")
+		w.P("		vs = append(vs, ", x("Field"+work.EntName(p).Ent()), ")")
 		w.P("	}")
 	}
 	w.P("")

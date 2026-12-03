@@ -1,0 +1,79 @@
+edition = "2023";
+
+package apptest;
+
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest";
+
+// Badge is keyed by a UUID the schema names `ident`, not `id`: ent calls it
+// `id`, and the column is `ident`. It is also named by a unique index with the
+// key in it.
+message Badge {
+  bytes ident = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  string label = 2;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+    indexes: [{
+      name: "labelled"
+      refs: [
+        {
+          name: "label"
+          number: 2
+        },
+        {
+          name: "ident"
+          number: 1
+        }
+      ]
+      unique: true
+    }]
+  };
+}
+
+// Locker is keyed by a string the schema names `code`, not `id`, and has an
+// index of no name with the key in it, which ent names after its columns.
+message Locker {
+  string code = 1 [(orm.field) = {key: true}];
+
+  string label = 2;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+    indexes: [{
+      refs: [
+        {
+          name: "label"
+          number: 2
+        },
+        {
+          name: "code"
+          number: 1
+        }
+      ]
+    }]
+  };
+}
+
+// Holder names a Badge and a Locker, each by its key as the schema names it.
+message Holder {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  Badge badge = 2 [(orm.edge) = {nullable: true}];
+  Locker locker = 3 [(orm.edge) = {nullable: true}];
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+  };
+}

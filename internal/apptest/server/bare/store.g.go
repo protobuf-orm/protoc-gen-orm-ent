@@ -26,8 +26,11 @@ import (
 )
 
 import (
+	entBadge "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/badge"
 	entBook "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/book"
+	entHolder "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/holder"
 	entListField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/listfield"
+	entLocker "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/locker"
 	entMapField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/mapfield"
 	entMessageField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/messagefield"
 	entNote "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/note"
@@ -520,6 +523,12 @@ func WithAdmission(check Admission, entities ...string) Option {
 		a.methods["/apptest.MessageFieldService"] = "apptest.MessageField"
 		a.types["MapField"] = "apptest.MapField"
 		a.methods["/apptest.MapFieldService"] = "apptest.MapField"
+		a.types["Badge"] = "apptest.Badge"
+		a.methods["/apptest.BadgeService"] = "apptest.Badge"
+		a.types["Locker"] = "apptest.Locker"
+		a.methods["/apptest.LockerService"] = "apptest.Locker"
+		a.types["Holder"] = "apptest.Holder"
+		a.methods["/apptest.HolderService"] = "apptest.Holder"
 		a.types["ListField"] = "apptest.ListField"
 		a.methods["/apptest.ListFieldService"] = "apptest.ListField"
 		a.types["Note"] = "apptest.Note"
@@ -689,6 +698,9 @@ type Scope interface {
 	ValueFieldScope(ctx context.Context) (predicate.ValueField, error)
 	MessageFieldScope(ctx context.Context) (predicate.MessageField, error)
 	MapFieldScope(ctx context.Context) (predicate.MapField, error)
+	BadgeScope(ctx context.Context) (predicate.Badge, error)
+	LockerScope(ctx context.Context) (predicate.Locker, error)
+	HolderScope(ctx context.Context) (predicate.Holder, error)
 	ListFieldScope(ctx context.Context) (predicate.ListField, error)
 	NoteScope(ctx context.Context) (predicate.Note, error)
 	PartScope(ctx context.Context) (predicate.Part, error)
@@ -721,6 +733,15 @@ func (Unscoped) MessageFieldScope(_ context.Context) (predicate.MessageField, er
 	return nil, nil
 }
 func (Unscoped) MapFieldScope(_ context.Context) (predicate.MapField, error) {
+	return nil, nil
+}
+func (Unscoped) BadgeScope(_ context.Context) (predicate.Badge, error) {
+	return nil, nil
+}
+func (Unscoped) LockerScope(_ context.Context) (predicate.Locker, error) {
+	return nil, nil
+}
+func (Unscoped) HolderScope(_ context.Context) (predicate.Holder, error) {
 	return nil, nil
 }
 func (Unscoped) ListFieldScope(_ context.Context) (predicate.ListField, error) {
@@ -834,6 +855,66 @@ func (ss Scopes) MapFieldScope(ctx context.Context) (predicate.MapField, error) 
 	}
 
 	return entMapField.And(ps...), nil
+}
+
+func (ss Scopes) BadgeScope(ctx context.Context) (predicate.Badge, error) {
+	ps := make([]predicate.Badge, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.BadgeScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return entBadge.And(ps...), nil
+}
+
+func (ss Scopes) LockerScope(ctx context.Context) (predicate.Locker, error) {
+	ps := make([]predicate.Locker, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.LockerScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return entLocker.And(ps...), nil
+}
+
+func (ss Scopes) HolderScope(ctx context.Context) (predicate.Holder, error) {
+	ps := make([]predicate.Holder, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.HolderScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return entHolder.And(ps...), nil
 }
 
 func (ss Scopes) ListFieldScope(ctx context.Context) (predicate.ListField, error) {
@@ -1288,6 +1369,9 @@ func (s Server) MessageField() apptest.MessageFieldServiceServer {
 func (s Server) MapField() apptest.MapFieldServiceServer {
 	return MapFieldServiceServer{Store: s.Store}
 }
+func (s Server) Badge() apptest.BadgeServiceServer   { return BadgeServiceServer{Store: s.Store} }
+func (s Server) Locker() apptest.LockerServiceServer { return LockerServiceServer{Store: s.Store} }
+func (s Server) Holder() apptest.HolderServiceServer { return HolderServiceServer{Store: s.Store} }
 func (s Server) ListField() apptest.ListFieldServiceServer {
 	return ListFieldServiceServer{Store: s.Store}
 }

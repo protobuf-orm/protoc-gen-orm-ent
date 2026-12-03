@@ -151,7 +151,7 @@ func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 				name, what := "", ""
 				switch prop := prop.(type) {
 				case graph.Field:
-					name, what = work.Name(prop.Name()).Ent(), "field"
+					name, what = work.EntName(prop).Ent(), "field"
 				case graph.Edge:
 					// Its key, which the entity holds as a field of its own.
 					if prop.IsList() {

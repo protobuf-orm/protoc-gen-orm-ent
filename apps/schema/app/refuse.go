@@ -18,6 +18,7 @@ import (
 //
 //   - A prop named as an edge's key, `tenant_id` beside `tenant`: see
 //     refuseEdgeKeys.
+//   - A prop named `id` beside a key named otherwise: see refuseEntKey.
 //   - Two indexes stored as one name, and a declared name too long for
 //     PostgreSQL: see refuseIndexKeys.
 //   - A default its field's type does not read: see work.Default.
@@ -37,6 +38,7 @@ func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 			errs = append(errs,
 				refuseInverseNames(e),
 				refuseEdgeKeys(e),
+				refuseEntKey(e),
 				refuseIndexKeys(e),
 				refuseDefaults(e),
 				refuseTypes(e),
@@ -69,6 +71,30 @@ func refuseEdgeKeys(e graph.Entity) error {
 				"%s.%s: protoc-gen-orm-ent keeps the key of the edge %s in a field %s, and this %s is called that; name the %s otherwise",
 				e.FullName(), name, ed.Name(), name, kind, kind))
 		}
+	}
+	return errors.Join(errs...)
+}
+
+// refuseEntKey refuses a field or an edge named `id` of an entity whose key is
+// named otherwise: ent calls the key `id` whatever the schema calls it
+// ([work.EntName]), and the schema would have two of the name.
+func refuseEntKey(e graph.Entity) error {
+	k := e.Key()
+	if k.Name() == work.EntKey {
+		return nil
+	}
+	errs := []error{}
+	for q := range e.Props() {
+		if q.Name() != work.EntKey {
+			continue
+		}
+		kind := "field"
+		if _, ok := q.(graph.Edge); ok {
+			kind = "edge"
+		}
+		errs = append(errs, fmt.Errorf(
+			"%s.%s: ent calls the key of every entity %s, and the key of this one, %s, is written as that; name the %s otherwise, or name the key %s",
+			e.FullName(), q.Name(), work.EntKey, k.Name(), kind, work.EntKey))
 	}
 	return errors.Join(errs...)
 }

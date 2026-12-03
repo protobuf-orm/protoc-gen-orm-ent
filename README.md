@@ -513,6 +513,18 @@ with a default:
 apptest.Seat.tenant_id: protoc-gen-orm-ent keeps the key of the edge tenant in a field tenant_id, and this field is called that; name the field otherwise
 ```
 
+**The key may be called anything, and nothing else `id`.** ent calls the key
+of every entity `id`, so the key is written to ent as `id` whatever the schema
+calls it, and its column keeps the schema's name: `bytes ident = 1 [(orm.field)
+= {type: TYPE_UUID, key: true}]` is `field.Uuid("id").StorageKey("ident")`, its
+predicates are `IdEQ`, and its reference, getter and answer say `ident`. A
+field or an edge called `id` beside a key called otherwise is refused, with
+the others:
+
+```
+apptest.Badge.id: ent calls the key of every entity id, and the key of this one, ident, is written as that; name the field otherwise, or name the key id
+```
+
 **A field meets no method this generator writes on the entity.** ent writes
 each field onto the entity's type, `proto` as `Proto`, and this generator writes
 `Proto()` there. Such a field is refused, every one by name, before anything is

@@ -29,6 +29,9 @@ type Server interface {
 	ValueField() ValueFieldServiceServer
 	MessageField() MessageFieldServiceServer
 	MapField() MapFieldServiceServer
+	Badge() BadgeServiceServer
+	Locker() LockerServiceServer
+	Holder() HolderServiceServer
 	ListField() ListFieldServiceServer
 	Note() NoteServiceServer
 	Part() PartServiceServer
@@ -50,6 +53,9 @@ func RegisterServer(g grpc.ServiceRegistrar, s Server) {
 	RegisterValueFieldServiceServer(g, s.ValueField())
 	RegisterMessageFieldServiceServer(g, s.MessageField())
 	RegisterMapFieldServiceServer(g, s.MapField())
+	RegisterBadgeServiceServer(g, s.Badge())
+	RegisterLockerServiceServer(g, s.Locker())
+	RegisterHolderServiceServer(g, s.Holder())
 	RegisterListFieldServiceServer(g, s.ListField())
 	RegisterNoteServiceServer(g, s.Note())
 	RegisterPartServiceServer(g, s.Part())
@@ -67,6 +73,9 @@ type UnimplementedServer struct {
 	ValueFieldServer   ValueFieldServiceServer
 	MessageFieldServer MessageFieldServiceServer
 	MapFieldServer     MapFieldServiceServer
+	BadgeServer        BadgeServiceServer
+	LockerServer       LockerServiceServer
+	HolderServer       HolderServiceServer
 	ListFieldServer    ListFieldServiceServer
 	NoteServer         NoteServiceServer
 	PartServer         PartServiceServer
@@ -89,6 +98,9 @@ func (UnimplementedServer) MessageField() MessageFieldServiceServer {
 func (UnimplementedServer) MapField() MapFieldServiceServer {
 	return UnimplementedMapFieldServiceServer{}
 }
+func (UnimplementedServer) Badge() BadgeServiceServer   { return UnimplementedBadgeServiceServer{} }
+func (UnimplementedServer) Locker() LockerServiceServer { return UnimplementedLockerServiceServer{} }
+func (UnimplementedServer) Holder() HolderServiceServer { return UnimplementedHolderServiceServer{} }
 func (UnimplementedServer) ListField() ListFieldServiceServer {
 	return UnimplementedListFieldServiceServer{}
 }
@@ -109,6 +121,9 @@ type StaticServer struct {
 	ValueFieldServer   ValueFieldServiceServer
 	MessageFieldServer MessageFieldServiceServer
 	MapFieldServer     MapFieldServiceServer
+	BadgeServer        BadgeServiceServer
+	LockerServer       LockerServiceServer
+	HolderServer       HolderServiceServer
 	ListFieldServer    ListFieldServiceServer
 	NoteServer         NoteServiceServer
 	PartServer         PartServiceServer
@@ -125,6 +140,9 @@ type StaticServer struct {
 func (s StaticServer) ValueField() ValueFieldServiceServer     { return s.ValueFieldServer }
 func (s StaticServer) MessageField() MessageFieldServiceServer { return s.MessageFieldServer }
 func (s StaticServer) MapField() MapFieldServiceServer         { return s.MapFieldServer }
+func (s StaticServer) Badge() BadgeServiceServer               { return s.BadgeServer }
+func (s StaticServer) Locker() LockerServiceServer             { return s.LockerServer }
+func (s StaticServer) Holder() HolderServiceServer             { return s.HolderServer }
 func (s StaticServer) ListField() ListFieldServiceServer       { return s.ListFieldServer }
 func (s StaticServer) Note() NoteServiceServer                 { return s.NoteServer }
 func (s StaticServer) Part() PartServiceServer                 { return s.PartServer }
@@ -141,6 +159,9 @@ type Client interface {
 	ValueField() ValueFieldServiceClient
 	MessageField() MessageFieldServiceClient
 	MapField() MapFieldServiceClient
+	Badge() BadgeServiceClient
+	Locker() LockerServiceClient
+	Holder() HolderServiceClient
 	ListField() ListFieldServiceClient
 	Note() NoteServiceClient
 	Part() PartServiceClient
@@ -159,6 +180,9 @@ func NewClient(c *grpc.ClientConn) Client {
 		_ValueField:   NewValueFieldServiceClient(c),
 		_MessageField: NewMessageFieldServiceClient(c),
 		_MapField:     NewMapFieldServiceClient(c),
+		_Badge:        NewBadgeServiceClient(c),
+		_Locker:       NewLockerServiceClient(c),
+		_Holder:       NewHolderServiceClient(c),
 		_ListField:    NewListFieldServiceClient(c),
 		_Note:         NewNoteServiceClient(c),
 		_Part:         NewPartServiceClient(c),
@@ -177,6 +201,9 @@ type client struct {
 	_ValueField   ValueFieldServiceClient
 	_MessageField MessageFieldServiceClient
 	_MapField     MapFieldServiceClient
+	_Badge        BadgeServiceClient
+	_Locker       LockerServiceClient
+	_Holder       HolderServiceClient
 	_ListField    ListFieldServiceClient
 	_Note         NoteServiceClient
 	_Part         PartServiceClient
@@ -193,6 +220,9 @@ type client struct {
 func (c *client) ValueField() ValueFieldServiceClient     { return c._ValueField }
 func (c *client) MessageField() MessageFieldServiceClient { return c._MessageField }
 func (c *client) MapField() MapFieldServiceClient         { return c._MapField }
+func (c *client) Badge() BadgeServiceClient               { return c._Badge }
+func (c *client) Locker() LockerServiceClient             { return c._Locker }
+func (c *client) Holder() HolderServiceClient             { return c._Holder }
 func (c *client) ListField() ListFieldServiceClient       { return c._ListField }
 func (c *client) Note() NoteServiceClient                 { return c._Note }
 func (c *client) Part() PartServiceClient                 { return c._Part }

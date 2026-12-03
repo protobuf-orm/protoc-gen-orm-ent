@@ -78,6 +78,12 @@ func (w *fileWork) xAddCreate() {
 		}
 
 		name := work.Name(p.Name())
+		// What ent calls it, which a `Set…` is made of: `Id` for the key,
+		// whatever it is called. An edge's is its own name.
+		ent := name
+		if f, ok := p.(graph.Field); ok {
+			ent = work.EntName(f)
+		}
 
 		// The version is the server's to stamp, and the request has no field
 		// for it -- protoc-gen-orm-service leaves it out of an AddRequest --
@@ -86,7 +92,7 @@ func (w *fileWork) xAddCreate() {
 		if f, ok := p.(graph.Field); ok && f.IsVersion() {
 			switch f.Type() {
 			case ormpb.Type_TYPE_TIME:
-				w.P("	q.Set", name.Ent(), "(st.now())")
+				w.P("	q.Set", ent.Ent(), "(st.now())")
 
 			default:
 				panic("version with type other than time not supported yet")
@@ -108,7 +114,7 @@ func (w *fileWork) xAddCreate() {
 		switch p := p.(type) {
 		case graph.Field:
 			set := func(v string) {
-				w.P("	q.Set", name.Ent(), "(", v, ")")
+				w.P("	q.Set", ent.Ent(), "(", v, ")")
 			}
 
 			t := p.Type()
@@ -155,7 +161,7 @@ func (w *fileWork) xAddCreate() {
 		}
 		if p.HasDefault() {
 			w.P("	} else {")
-			w.Pf("		q.Set%s(", name.Ent())
+			w.Pf("		q.Set%s(", ent.Ent())
 			switch p_ := p.(type) {
 			case graph.Field:
 				// What the option said, which the schema gives the column too
@@ -279,7 +285,6 @@ func (w *fileWork) xAddOne() {
 // minter is left with the question that is actually its own: whether this key
 // is one this app should store a row of this kind under.
 func (w *fileWork) xAddKey(f graph.Field) {
-	name := work.Name(f.Name())
 	fs := w.Root.Fields
 	req := w.contract("AddRequest")
 	has := "req." + fs.Has(req, f.Name()) + "()"
@@ -295,6 +300,6 @@ func (w *fileWork) xAddKey(f graph.Field) {
 	w.P("	if v, err := mint(ctx, st.Mint, ", strconv.Quote(string(w.Entity.FullName())), ", k, ", has, "); err != nil {")
 	w.P("		return nil, nil, err")
 	w.P("	} else {")
-	w.P("		q.Set", name.Ent(), "(v)")
+	w.P("		q.Set", work.EntName(f).Ent(), "(v)")
 	w.P("	}")
 }

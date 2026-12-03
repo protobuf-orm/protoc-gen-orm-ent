@@ -137,6 +137,157 @@ func MapFieldGetById(v string) *MapFieldGetRequest {
 	return MapFieldGetRequest_builder{Ref: MapFieldById(v)}.Build()
 }
 
+func (x *BadgeRef) Pick() *BadgeGetRequest {
+	return BadgeGetRequest_builder{Ref: x}.Build()
+}
+
+func (x *Badge) Ref() *BadgeRef {
+	if v := x.GetIdent(); len(v) > 0 {
+		return BadgeByIdent(v)
+	}
+	{
+		v1 := x.GetLabel()
+		v2 := x.GetIdent()
+		if len(v1) > 0 && len(v2) > 0 {
+			return BadgeByLabelled(v1, v2)
+		}
+	}
+
+	return nil
+}
+
+func (x *Badge) Pick() *BadgeGetRequest {
+	return x.Ref().Pick()
+}
+
+func (x *BadgeRef) Picks(v *Badge) bool {
+	switch x.WhichKey() {
+	case BadgeRef_Ident_case:
+		return bytes.Equal(x.GetIdent(), v.GetIdent())
+	case BadgeRef_Labelled_case:
+		x := x.GetLabelled()
+		return (x.GetLabel() == v.GetLabel()) &&
+			(bytes.Equal(x.GetIdent(), v.GetIdent()))
+	default:
+		return false
+	}
+}
+
+func (x *BadgeGetRequest) WithSelect(f func(s *BadgeSelect)) *BadgeGetRequest {
+	if !x.HasSelect() {
+		x.SetSelect(&BadgeSelect{})
+	}
+	f(x.GetSelect())
+	return x
+}
+
+func BadgeByIdent(v []byte) *BadgeRef {
+	x := &BadgeRef{}
+	x.SetIdent(v)
+	return x
+}
+
+func BadgeGetByIdent(v []byte) *BadgeGetRequest {
+	return BadgeGetRequest_builder{Ref: BadgeByIdent(v)}.Build()
+}
+
+func BadgeByLabelled(label string, ident []byte) *BadgeRef {
+	x := &BadgeRefByLabelled{}
+	x.SetLabel(label)
+	x.SetIdent(ident)
+	return BadgeRef_builder{Labelled: x}.Build()
+}
+
+func BadgeGetByLabelled(label string, ident []byte) *BadgeGetRequest {
+	return BadgeGetRequest_builder{Ref: BadgeByLabelled(label, ident)}.Build()
+}
+
+func (x *LockerRef) Pick() *LockerGetRequest {
+	return LockerGetRequest_builder{Ref: x}.Build()
+}
+
+func (x *Locker) Ref() *LockerRef {
+	if v := x.GetCode(); len(v) > 0 {
+		return LockerByCode(v)
+	}
+
+	return nil
+}
+
+func (x *Locker) Pick() *LockerGetRequest {
+	return x.Ref().Pick()
+}
+
+func (x *LockerRef) Picks(v *Locker) bool {
+	switch x.WhichKey() {
+	case LockerRef_Code_case:
+		return x.GetCode() == v.GetCode()
+	default:
+		return false
+	}
+}
+
+func (x *LockerGetRequest) WithSelect(f func(s *LockerSelect)) *LockerGetRequest {
+	if !x.HasSelect() {
+		x.SetSelect(&LockerSelect{})
+	}
+	f(x.GetSelect())
+	return x
+}
+
+func LockerByCode(v string) *LockerRef {
+	x := &LockerRef{}
+	x.SetCode(v)
+	return x
+}
+
+func LockerGetByCode(v string) *LockerGetRequest {
+	return LockerGetRequest_builder{Ref: LockerByCode(v)}.Build()
+}
+
+func (x *HolderRef) Pick() *HolderGetRequest {
+	return HolderGetRequest_builder{Ref: x}.Build()
+}
+
+func (x *Holder) Ref() *HolderRef {
+	if v := x.GetId(); len(v) > 0 {
+		return HolderById(v)
+	}
+
+	return nil
+}
+
+func (x *Holder) Pick() *HolderGetRequest {
+	return x.Ref().Pick()
+}
+
+func (x *HolderRef) Picks(v *Holder) bool {
+	switch x.WhichKey() {
+	case HolderRef_Id_case:
+		return bytes.Equal(x.GetId(), v.GetId())
+	default:
+		return false
+	}
+}
+
+func (x *HolderGetRequest) WithSelect(f func(s *HolderSelect)) *HolderGetRequest {
+	if !x.HasSelect() {
+		x.SetSelect(&HolderSelect{})
+	}
+	f(x.GetSelect())
+	return x
+}
+
+func HolderById(v []byte) *HolderRef {
+	x := &HolderRef{}
+	x.SetId(v)
+	return x
+}
+
+func HolderGetById(v []byte) *HolderGetRequest {
+	return HolderGetRequest_builder{Ref: HolderById(v)}.Build()
+}
+
 func (x *ListFieldRef) Pick() *ListFieldGetRequest {
 	return ListFieldGetRequest_builder{Ref: x}.Build()
 }

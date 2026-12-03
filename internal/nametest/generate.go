@@ -20,7 +20,8 @@
 // a hidden one it has no member for, and a disabled one, which is no index.
 // And Spindle, found by an enum declared at the top of its file and by one
 // declared inside it, each unique and each in a unique index, pointing at a
-// Gauge, which is keyed by an enum.
+// Gauge, which is keyed by an enum. And Dial and Notch, keyed by an integer
+// and by an enum the schema names otherwise than `id`.
 //
 // Nothing generated here is committed, so that it adds nothing to the diff of
 // a change to the generator; CI generates it, builds it and tests it.

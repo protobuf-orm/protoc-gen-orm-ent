@@ -27,8 +27,10 @@ func xIndexes(w *work.FileWork) {
 		// after every field whatever order they were declared in, so that
 		// an index declared `(tenant, created)` was `(created, tenant_id)`.
 		// An edge's column is its key's field, the one [xEdgeFields] wrote.
+		// Each is said by ent's name for its field, which is `id` for the
+		// key whatever its column is called (work.EntName).
 		columns := []string{}
-		for _, name := range indexColumns(v) {
+		for _, name := range indexFields(v) {
 			columns = append(columns, fmt.Sprintf("%q", name))
 		}
 		w.Pf("		%s(%s)", index.Ident("Fields"), strings.Join(columns, ", "))
@@ -86,7 +88,7 @@ func xIndexes(w *work.FileWork) {
 	// index can be partial; see promotedUniques.
 	if del := w.Entity.GetErasedField(); del != nil {
 		for _, f := range promotedUniques(w.Entity) {
-			w.Pf("		%s(%q)", index.Ident("Fields"), f.Name())
+			w.Pf("		%s(%q)", index.Ident("Fields"), work.EntName(f))
 			w.P(".")
 			w.Pf("			Unique()")
 			w.P(".")
@@ -105,11 +107,21 @@ func xIndexes(w *work.FileWork) {
 // indexColumns is the columns of the index `v`, in the order it declares
 // them: a field's own, and an edge's key's, `<edge>_id`.
 func indexColumns(v graph.Index) []string {
+	return indexNames(v, func(f graph.Field) string { return f.Name() })
+}
+
+// indexFields is [indexColumns] as ent's schema names them, which `Fields`
+// takes: the key is `id` there whatever its column is called (work.EntName).
+func indexFields(v graph.Index) []string {
+	return indexNames(v, func(f graph.Field) string { return string(work.EntName(f)) })
+}
+
+func indexNames(v graph.Index, field func(graph.Field) string) []string {
 	names := []string{}
 	for p := range v.Props() {
 		switch p := p.(type) {
 		case graph.Field:
-			names = append(names, p.Name())
+			names = append(names, field(p))
 		case graph.Edge:
 			// A list edge has no column, and is refused before this is
 			// asked; see the handler.

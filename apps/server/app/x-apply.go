@@ -206,7 +206,7 @@ func (w *fileWork) xApplyPath() {
 		// PostgreSQL rejects the pair as a duplicate assignment, and SQLite
 		// silently keeps one.
 		w.Pf("		if !plan.WritesTo(%d) {", ver.Number())
-		w.P("			q.Set", work.Name(ver.Name()).Ent(), "(st.now())")
+		w.P("			q.Set", work.EntName(ver).Ent(), "(st.now())")
 		w.P("		}")
 	}
 
@@ -355,12 +355,11 @@ func (w *fileWork) xApplyColumns() {
 
 	w.P("var ", v, "PatchColumns = ", work.PkgEntPatch.Ident("Columns"), "{")
 	for p := range w.Entity.Props() {
-		name := work.Name(p.Name())
 		if _, ok := p.(graph.Edge); ok {
-			w.Pf("\t%d: %s,", p.Number(), w.entOf(w.Entity, name.Ent()+"Column"))
+			w.Pf("\t%d: %s,", p.Number(), w.entOf(w.Entity, work.Name(p.Name()).Ent()+"Column"))
 			continue
 		}
-		w.Pf("\t%d: %s,", p.Number(), w.entOf(w.Entity, "Field"+name.Ent()))
+		w.Pf("\t%d: %s,", p.Number(), w.entOf(w.Entity, "Field"+work.EntName(p.(graph.Field)).Ent()))
 	}
 	w.P("}")
 	w.P("")
