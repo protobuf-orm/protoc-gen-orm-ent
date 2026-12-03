@@ -128,6 +128,9 @@ func (w *fileWork) xKeyValueOf(v string, k graph.Field) string {
 		return of("ValueOfBytes", v+"[:]")
 	}
 	switch k.Descriptor().Kind() {
+	case protoreflect.EnumKind:
+		// An `int32` as ent holds it, and the number the enum's value is.
+		return of("ValueOfEnum", w.QualifiedGoIdent(work.PkgProtoReflect.Ident("EnumNumber"))+"("+v+")")
 	case protoreflect.BytesKind:
 		return of("ValueOfBytes", v)
 	case protoreflect.StringKind:

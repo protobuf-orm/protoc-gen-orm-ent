@@ -330,13 +330,14 @@ func (w *fileWork) entOf(e graph.Entity, name string) string {
 	return w.EntPackage(w.ent, e) + "." + name
 }
 
-// xKeyGoValue renders a key held in a Go variable as the argument the Ref's
-// setter takes: a UUID is a fixed array in Go and bytes in the message.
+// xKeyGoValue renders a key held in a Go variable, as ent holds it, as the
+// argument the message's setter takes: a UUID is a fixed array in Go and
+// bytes in the message, and an enum is an `int32` in ent ([work.FromEnt]).
 func (w *fileWork) xKeyGoValue(v string, k graph.Field) string {
 	if k.Type() == ormpb.Type_TYPE_UUID {
 		return v + "[:]"
 	}
-	return v
+	return work.FromEnt(k, v, w.QualifiedGoIdent)
 }
 
 // xApplyColumns emits the entity and the prop-to-column table Apply needs.

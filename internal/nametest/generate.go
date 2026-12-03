@@ -18,6 +18,9 @@
 // beside `get_label`. And Release, unique by an index over a string, a bool
 // and an integer. And Lot, with a unique index the reference names a row by,
 // a hidden one it has no member for, and a disabled one, which is no index.
+// And Spindle, found by an enum declared at the top of its file and by one
+// declared inside it, each unique and each in a unique index, pointing at a
+// Gauge, which is keyed by an enum.
 //
 // Nothing generated here is committed, so that it adds nothing to the diff of
 // a change to the generator; CI generates it, builds it and tests it.

@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
-	"github.com/protobuf-orm/protobuf-orm/graph/gogen"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 )
@@ -41,7 +40,7 @@ func xProto(w *work.FileWork) {
 				// as it is.
 				switch p.Type() {
 				case ormpb.Type_TYPE_ENUM:
-					v = fmt.Sprintf("%s(%s)", gogen.GoTypeOf(p, w.QualifiedGoIdent), v)
+					v = work.FromEnt(p, v, w.QualifiedGoIdent)
 				case ormpb.Type_TYPE_UUID:
 					v = v + "[:]"
 				case ormpb.Type_TYPE_TIME:
@@ -76,11 +75,14 @@ func xProto(w *work.FileWork) {
 				// `*new(T)` rather than a literal, because the key's type is
 				// whatever the target declared and only its zero value is the
 				// same question in every one of them.
-				zero := fmt.Sprintf("*new(%s)", gogen.GoTypeOf(key, w.QualifiedGoIdent))
+				// As ent holds it: an enum is an `int32` there.
+				zero := fmt.Sprintf("*new(%s)", work.EntGoType(key, w.QualifiedGoIdent))
 
 				v := "v"
 				if key.Type() == ormpb.Type_TYPE_UUID {
 					v = "v[:]"
+				} else {
+					v = work.FromEnt(key, v, w.QualifiedGoIdent)
 				}
 
 				w.P("	} else if v := e.", work.EdgeFieldGo(p.Name()), "; v != ", zero, " {")

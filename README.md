@@ -372,6 +372,11 @@ builder:
 | `UUID` / `TIME`                        | `field.UUID` / `field.Time`     |
 | `JSON`, `map<>`, repeated              | `field.JSON`          |
 
+An enum is an `int32` to ent and its own Go type to the proto (`Grade`,
+`Unit_Kind`), so a value is converted wherever it crosses: a reference by an
+enum, a unique field or a member of an index, an `Add`, and a key that is an
+enum, which ent holds and `<Entity>GetKey` answers as an `int32`.
+
 On a repeated field, `type` says what the elements are and does not change how
 they are kept. A list is a JSON array of the proto's own element type, whatever
 its type says. `repeated bytes` with `TYPE_UUID` is `field.Json("…", [][]byte{})`,
