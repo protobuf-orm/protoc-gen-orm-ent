@@ -12,7 +12,9 @@ import (
 	storeapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/store/app"
 	"google.golang.org/protobuf/compiler/protogen"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protodesc"
 	d "google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 	"google.golang.org/protobuf/types/pluginpb"
 )
 
@@ -554,5 +556,123 @@ func TestAFieldNamedAfterAMethodOfTheEntityIsRefused(t *testing.T) {
 	}
 	if n := len(p.Response().GetFile()); n != 0 {
 		t.Errorf("%d files were written", n)
+	}
+}
+
+// clashes is t/clash.proto: Seat, whose field `tenant_id` is the field its
+// edge `tenant` keeps its key in; Page, which erases softly, whose unique
+// field `slug` is promoted to an index stored as `page_slug`, beside the
+// index it declares as `slug`; and Dial, whose `level` says a default an
+// integer does not read. When `timeKey`, Tenant is keyed by a time, and Seat
+// may be patched, which repoints `tenant` by Tenant's key.
+func clashes(timeKey bool) *pluginpb.CodeGeneratorRequest {
+	ts := protodesc.ToFileDescriptorProto(timestamppb.File_google_protobuf_timestamp_proto)
+	entity := func(patch bool, indexes ...*ormpb.Index) *d.MessageOptions {
+		rpc := ormpb.RpcOptions_builder{Add: &ormpb.RpcAdd{}, Get: &ormpb.RpcGet{}}
+		if patch {
+			rpc.Patch = &ormpb.RpcPatch{}
+		}
+		v := &d.MessageOptions{}
+		proto.SetExtension(v, ormpb.E_Message, ormpb.MessageOptions_builder{Rpc: rpc.Build(), Indexes: indexes}.Build())
+		return v
+	}
+	field := func(name string, n int32, typ d.FieldDescriptorProto_Type, opts *ormpb.FieldOptions) *d.FieldDescriptorProto {
+		f := &d.FieldDescriptorProto{Name: proto.String(name), Number: proto.Int32(n), Type: typ.Enum()}
+		if opts != nil {
+			f.Options = &d.FieldOptions{}
+			proto.SetExtension(f.Options, ormpb.E_Field, opts)
+		}
+		return f
+	}
+	str := d.FieldDescriptorProto_TYPE_STRING
+	key := func() *d.FieldDescriptorProto {
+		return field("id", 1, str, ormpb.FieldOptions_builder{Key: proto.Bool(true)}.Build())
+	}
+
+	tenantKey := key()
+	if timeKey {
+		tenantKey.Type = d.FieldDescriptorProto_TYPE_MESSAGE.Enum()
+		tenantKey.TypeName = proto.String(".google.protobuf.Timestamp")
+	}
+	edge := &d.FieldOptions{}
+	proto.SetExtension(edge, ormpb.E_Edge, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true)}.Build())
+	erased := field("date_erased", 3, d.FieldDescriptorProto_TYPE_MESSAGE, ormpb.FieldOptions_builder{Erased: &ormpb.ErasedOptions{}}.Build())
+	erased.TypeName = proto.String(".google.protobuf.Timestamp")
+
+	msgs := []*d.DescriptorProto{
+		{Name: proto.String("Tenant"), Options: entity(false), Field: []*d.FieldDescriptorProto{tenantKey}},
+		{Name: proto.String("Seat"), Options: entity(timeKey), Field: []*d.FieldDescriptorProto{
+			key(),
+			{Name: proto.String("tenant"), Number: proto.Int32(2), Type: d.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(".t.Tenant"), Options: edge},
+		}},
+	}
+	if !timeKey {
+		msgs[1].Field = append(msgs[1].Field, field("tenant_id", 3, str, nil))
+		msgs = append(msgs,
+			&d.DescriptorProto{Name: proto.String("Page"), Options: entity(false, ormpb.Index_builder{
+				Name: proto.String("slug"),
+				Refs: []*ormpb.Ref{ormpb.Ref_builder{Name: "title", Number: 4}.Build()},
+			}.Build()), Field: []*d.FieldDescriptorProto{
+				key(),
+				field("slug", 2, str, ormpb.FieldOptions_builder{Unique: proto.Bool(true)}.Build()),
+				erased,
+				field("title", 4, str, nil),
+			}},
+			&d.DescriptorProto{Name: proto.String("Dial"), Options: entity(false), Field: []*d.FieldDescriptorProto{
+				key(),
+				field("level", 2, d.FieldDescriptorProto_TYPE_INT32, ormpb.FieldOptions_builder{Default: proto.String("high")}.Build()),
+			}},
+		)
+	}
+
+	f := &d.FileDescriptorProto{
+		Name:        proto.String("t/clash.proto"),
+		Package:     proto.String("t"),
+		Syntax:      proto.String("proto3"),
+		Dependency:  []string{ts.GetName()},
+		Options:     &d.FileOptions{GoPackage: proto.String("example.com/t")},
+		MessageType: msgs,
+	}
+	return &pluginpb.CodeGeneratorRequest{
+		FileToGenerate: []string{f.GetName()},
+		ProtoFile:      []*d.FileDescriptorProto{ts, f},
+	}
+}
+
+// What the ent schema cannot be written with is refused, every one at once,
+// naming the field or the index, what it meets and what to do, and nothing
+// is written. Each was a panic with a stack, and the first one found was the
+// only one said.
+func TestWhatTheSchemaCannotBeIsRefusedNotPanicked(t *testing.T) {
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(clashes(false))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = handler().Run(p)
+	want := "t.Seat.tenant_id: protoc-gen-orm-ent keeps the key of the edge tenant in a field tenant_id, and this field is called that; name the field otherwise\n" +
+		"t.Page: the unique field slug and index \"slug\" are both stored as \"page_slug\", and a database holds one index of a name; name the index otherwise\n" +
+		"t.Dial.level: default \"high\": not an integer of 32 bits; say a default the field's type reads, or none"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
+	}
+	if n := len(p.Response().GetFile()); n != 0 {
+		t.Errorf("%d files were written", n)
+	}
+}
+
+// A Patch that would repoint an edge to an entity keyed by a time is refused,
+// naming the edge, the key and what to do. It was a panic, `not implemented:
+// key of kind message`.
+func TestAPatchByAKeyNoValueIsWrittenOfIsRefused(t *testing.T) {
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(clashes(true))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = handler().Run(p)
+	want := "t.Seat.tenant: a Patch repoints an edge by its target's key, and the key of t.Tenant, id, is TYPE_TIME, which protoc-gen-orm-ent writes no value of for it; key t.Tenant by a string, bytes, a UUID, an integer or an enum, or leave patch out"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
 	}
 }

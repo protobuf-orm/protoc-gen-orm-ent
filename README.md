@@ -502,6 +502,17 @@ named after each entity, and both are what an app calls. So is a proto file
 whose server would be written to the store's own file (`store.proto`, as
 `server/bare/store.g.go`).
 
+**A prop is not named as an edge's key.** A single edge keeps its key in a
+field of its own, `<edge>_id`, so a field or an edge called that is refused,
+with every other reason the schema cannot be written, at once and before
+anything is written -- two indexes stored as one name, a default the field's
+type does not read, a field typed as a message or encoded as a group, an edge
+with a default:
+
+```
+apptest.Seat.tenant_id: protoc-gen-orm-ent keeps the key of the edge tenant in a field tenant_id, and this field is called that; name the field otherwise
+```
+
 **A field meets no method this generator writes on the entity.** ent writes
 each field onto the entity's type, `proto` as `Proto`, and this generator writes
 `Proto()` there. Such a field is refused, every one by name, before anything is

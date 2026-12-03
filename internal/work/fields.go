@@ -193,3 +193,11 @@ type Refusal struct{ error }
 func refused(format string, vs ...any) Refusal {
 	return Refusal{fmt.Errorf(format, vs...)}
 }
+
+// Refused is a [Refusal] of what an app finds it cannot write where it writes
+// it, to be raised as a panic and returned by the handler as the plugin's
+// error. What can be asked before anything is written is better refused
+// there, every one at once.
+func Refused(format string, vs ...any) Refusal {
+	return refused(format, vs...)
+}

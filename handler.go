@@ -10,6 +10,7 @@ import (
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
 	entapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/ent/app"
+	schemaapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/schema/app"
 	storeapp "github.com/protobuf-orm/protoc-gen-orm-ent/apps/store/app"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 	"google.golang.org/protobuf/compiler/protogen"
@@ -110,6 +111,9 @@ func (h *Handler) Run(p *protogen.Plugin) (err error) {
 // refuse answers, before anything is written, every reason the files this
 // plugin is handed cannot be generated as they are, or nil.
 //
+//   - What the ent schema cannot be written with: a prop named as an edge's
+//     key, two indexes of one stored name, a default its type does not read,
+//     and the rest schemaapp.Refuse says. They were panics, with a stack.
 //   - An entity named after a field or a method of the generated Store or
 //     Server: see storeapp.Members.
 //   - A field, or an edge's key, that ent writes onto the entity's type under
@@ -131,7 +135,7 @@ func (h *Handler) Run(p *protogen.Plugin) (err error) {
 //     The store's file keeps its name, since an app that regenerated would
 //     keep the old one beside the new.
 func (h *Handler) refuse(p *protogen.Plugin, g *graph.Graph) error {
-	errs := []error{storeapp.Refuse(p, g), entapp.Refuse(p, g)}
+	errs := []error{schemaapp.Refuse(p, g), storeapp.Refuse(p, g), entapp.Refuse(p, g)}
 
 	for _, f := range p.Files {
 		for _, m := range f.Messages {

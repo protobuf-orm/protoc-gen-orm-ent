@@ -106,7 +106,7 @@ func (w *fileWork) xPatchResolver() {
 		w.P("			if err != nil {")
 		w.P("				return ", ident_v, "{}, err")
 		w.P("			}")
-		w.P("			return ", w.xKeyValueOf("k", t.Key()), ", nil")
+		w.P("			return ", w.xKeyValueOf("k", ed), ", nil")
 	}
 	w.P("		}")
 	// Unreachable: the converter only asks about edges the entity declares.
@@ -120,7 +120,8 @@ func (w *fileWork) xPatchResolver() {
 // xKeyValueOf renders a Go key value as the protoreflect.Value the converter
 // encodes against the target key's own descriptor -- raw bytes for a UUID, not
 // its text.
-func (w *fileWork) xKeyValueOf(v string, k graph.Field) string {
+func (w *fileWork) xKeyValueOf(v string, ed graph.Edge) string {
+	k := ed.Target().Key()
 	of := func(name string, arg string) string {
 		return w.QualifiedGoIdent(work.PkgProtoReflect.Ident(name)) + "(" + arg + ")"
 	}
@@ -144,6 +145,9 @@ func (w *fileWork) xKeyValueOf(v string, k graph.Field) string {
 	case protoreflect.Uint64Kind, protoreflect.Fixed64Kind:
 		return of("ValueOfUint64", v)
 	default:
-		panic("not implemented: key of kind " + k.Descriptor().Kind().String())
+		// A bool, a float, a time, JSON. It was a panic with a stack.
+		panic(work.Refused(
+			"%s: a Patch repoints an edge by its target's key, and the key of %s, %s, is %s, which protoc-gen-orm-ent writes no value of for it; key %s by a string, bytes, a UUID, an integer or an enum, or leave patch out",
+			ed.FullName(), ed.Target().FullName(), k.Name(), k.Type(), ed.Target().FullName()))
 	}
 }
