@@ -97,11 +97,7 @@ func (s ShelfServiceServer) image(v *apptest.Shelf) *apptest.Shelf {
 	return out
 }
 func (s ShelfServiceServer) Get(ctx context.Context, req *apptest.ShelfGetRequest) (*apptest.Shelf, error) {
-	p, err := ShelfPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ShelfPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -185,11 +181,7 @@ func (s ShelfServiceServer) Erase(ctx context.Context, req *apptest.ShelfRef) (*
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ShelfPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ShelfPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -577,11 +569,7 @@ func (s bookAddRuled) Add(ctx context.Context, req *apptest.BookAddRequest) (*ap
 }
 
 func (s BookServiceServer) Get(ctx context.Context, req *apptest.BookGetRequest) (*apptest.Book, error) {
-	p, err := BookPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := BookPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -718,11 +706,7 @@ func (s BookServiceServer) Erase(ctx context.Context, req *apptest.BookRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := BookPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := BookPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

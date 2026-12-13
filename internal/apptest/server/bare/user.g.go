@@ -408,11 +408,7 @@ func (s userAddRuled) AddMany(ctx context.Context, req *apptest.UserAddManyReque
 }
 
 func (s UserServiceServer) Get(ctx context.Context, req *apptest.UserGetRequest) (*apptest.User, error) {
-	p, err := UserPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := UserPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -738,11 +734,7 @@ func (s UserServiceServer) Erase(ctx context.Context, req *apptest.UserRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := UserPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := UserPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

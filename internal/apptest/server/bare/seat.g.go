@@ -415,11 +415,7 @@ func (s seatAddRuled) AddMany(ctx context.Context, req *apptest.SeatAddManyReque
 }
 
 func (s SeatServiceServer) Get(ctx context.Context, req *apptest.SeatGetRequest) (*apptest.Seat, error) {
-	p, err := SeatPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SeatPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -744,11 +740,7 @@ func (s SeatServiceServer) Erase(ctx context.Context, req *apptest.SeatRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SeatPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SeatPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

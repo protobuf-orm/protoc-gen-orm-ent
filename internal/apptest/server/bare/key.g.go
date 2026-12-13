@@ -221,11 +221,7 @@ func (s badgeAddRuled) Add(ctx context.Context, req *apptest.BadgeAddRequest) (*
 }
 
 func (s BadgeServiceServer) Get(ctx context.Context, req *apptest.BadgeGetRequest) (*apptest.Badge, error) {
-	p, err := BadgePick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := BadgePickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -486,11 +482,7 @@ func (s BadgeServiceServer) Erase(ctx context.Context, req *apptest.BadgeRef) (*
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := BadgePick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := BadgePickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -772,11 +764,7 @@ func (s lockerAddRuled) Add(ctx context.Context, req *apptest.LockerAddRequest) 
 }
 
 func (s LockerServiceServer) Get(ctx context.Context, req *apptest.LockerGetRequest) (*apptest.Locker, error) {
-	p, err := LockerPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := LockerPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1033,11 +1021,7 @@ func (s LockerServiceServer) Erase(ctx context.Context, req *apptest.LockerRef) 
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := LockerPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := LockerPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -1365,11 +1349,7 @@ func (s holderAddRuled) Add(ctx context.Context, req *apptest.HolderAddRequest) 
 }
 
 func (s HolderServiceServer) Get(ctx context.Context, req *apptest.HolderGetRequest) (*apptest.Holder, error) {
-	p, err := HolderPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := HolderPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1673,11 +1653,7 @@ func (s HolderServiceServer) Erase(ctx context.Context, req *apptest.HolderRef) 
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := HolderPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := HolderPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

@@ -234,11 +234,7 @@ func (s tenantAddRuled) Add(ctx context.Context, req *apptest.TenantAddRequest) 
 }
 
 func (s TenantServiceServer) Get(ctx context.Context, req *apptest.TenantGetRequest) (*apptest.Tenant, error) {
-	p, err := TenantPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TenantPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -516,11 +512,7 @@ func (s TenantServiceServer) Erase(ctx context.Context, req *apptest.TenantRef) 
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := TenantPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TenantPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

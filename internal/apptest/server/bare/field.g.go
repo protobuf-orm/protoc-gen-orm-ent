@@ -744,11 +744,7 @@ func (s valueFieldAddRuled) AddMany(ctx context.Context, req *apptest.ValueField
 }
 
 func (s ValueFieldServiceServer) Get(ctx context.Context, req *apptest.ValueFieldGetRequest) (*apptest.ValueField, error) {
-	p, err := ValueFieldPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ValueFieldPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1411,11 +1407,7 @@ func (s ValueFieldServiceServer) Erase(ctx context.Context, req *apptest.ValueFi
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ValueFieldPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ValueFieldPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -1838,11 +1830,7 @@ func (s messageFieldAddRuled) AddMany(ctx context.Context, req *apptest.MessageF
 }
 
 func (s MessageFieldServiceServer) Get(ctx context.Context, req *apptest.MessageFieldGetRequest) (*apptest.MessageField, error) {
-	p, err := MessageFieldPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := MessageFieldPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -2130,11 +2118,7 @@ func (s MessageFieldServiceServer) Erase(ctx context.Context, req *apptest.Messa
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := MessageFieldPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := MessageFieldPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -2567,11 +2551,7 @@ func (s mapFieldAddRuled) AddMany(ctx context.Context, req *apptest.MapFieldAddM
 }
 
 func (s MapFieldServiceServer) Get(ctx context.Context, req *apptest.MapFieldGetRequest) (*apptest.MapField, error) {
-	p, err := MapFieldPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := MapFieldPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -2865,11 +2845,7 @@ func (s MapFieldServiceServer) Erase(ctx context.Context, req *apptest.MapFieldR
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := MapFieldPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := MapFieldPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

@@ -213,11 +213,7 @@ func (s listFieldAddRuled) Add(ctx context.Context, req *apptest.ListFieldAddReq
 }
 
 func (s ListFieldServiceServer) Get(ctx context.Context, req *apptest.ListFieldGetRequest) (*apptest.ListField, error) {
-	p, err := ListFieldPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ListFieldPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -490,11 +486,7 @@ func (s ListFieldServiceServer) Erase(ctx context.Context, req *apptest.ListFiel
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ListFieldPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ListFieldPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

@@ -220,7 +220,12 @@ func (w *fileWork) xPickWithin() {
 				eq := x(work.EntName(p_).Ent() + "EQ")
 				switch p_.Type() {
 				case ormpb.Type_TYPE_UUID:
-					w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(", get, "); err == nil {")
+					// Refused in Pick's own words, and not skipped: Pick has
+					// refused it already, and a predicate left out here would
+					// match more than the reference names the day it does not.
+					w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(", get, "); err != nil {")
+					w.P("			return nil, ", work.PkgGrpcStatus.Ident("Errorf"), "(", work.PkgGrpcCodes.Ident("InvalidArgument"), ", \"", work.Name(idx.Name()), ".", name, ": %s\", ", "err)")
+					w.P("		} else {")
 					w.P("			ps = append(ps, ", eq, "(v))")
 					w.P("		}")
 				case ormpb.Type_TYPE_TIME:

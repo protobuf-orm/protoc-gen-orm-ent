@@ -19,8 +19,8 @@ import (
 	"github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
 )
 
-// A write by a name resolves the name within the server's scope: the row, and
-// every row the name goes through. These tests hide a Tenant and say nothing
+// A name is resolved within the server's scope -- the row, and every row the
+// name goes through -- by a write and by a Get and an Erase alike. These tests hide a Tenant and say nothing
 // of Users and Seats, so a User or a Seat whose name goes through the hidden
 // Tenant is in scope itself and only its name's step is not.
 
@@ -211,6 +211,48 @@ func TestAWriteByANameResolvesItWithinTheScope(t *testing.T) {
 				x.Equal(nobody, answer(x, err), "the same bytes as a name nobody has")
 			})
 		}
+	})
+
+	// One rule for a name on every verb that matches a row by its reference:
+	// a Get and an Erase resolve it within the scope as a write does.
+	t.Run("a Get and an Erase by a name through a row out of scope are of a name of no row", W(func(ctx context.Context, x *require.Assertions, w *through) {
+		get := func(ref *pb.UserRef) error {
+			_, err := w.c.User().Get(ctx, pb.UserGetRequest_builder{Ref: ref}.Build())
+			return err
+		}
+		nobody := answer(x, get(userBy(w.seen, "nobody")))
+		err := get(userBy(w.hidden, "x"))
+		x.Equal(codes.NotFound, status.Code(err))
+		x.Equal(nobody, answer(x, err), "the same bytes as a name nobody has")
+
+		getSeat := func(ref *pb.SeatRef) error {
+			_, err := w.c.Seat().Get(ctx, pb.SeatGetRequest_builder{Ref: ref}.Build())
+			return err
+		}
+		nobody = answer(x, getSeat(seatBy(userBy(w.seen, "nobody"))))
+		err = getSeat(seatBy(userBy(w.hidden, "x")))
+		x.Equal(nobody, answer(x, err), "two steps, the same bytes as a name nobody has")
+
+		res, err := w.c.Seat().Erase(ctx, seatBy(userBy(w.hidden, "x")))
+		x.NoError(err)
+		x.False(res.GetErased(), "erased nothing, as for a name nobody has")
+		_, err = w.all.Seat().Get(ctx, pb.SeatGetRequest_builder{Ref: w.seat.Ref()}.Build())
+		x.NoError(err, "the row is still there")
+	}))
+
+	// A value of the name's own beside a step that is not one of its type is
+	// refused in Pick's words, by PickWithin itself as by Pick: it is never
+	// left out of the predicate, which would match more than the name says.
+	t.Run("a malformed value beside a step is refused, not left out", func(t *testing.T) {
+		x := require.New(t)
+		tn := pb.TenantRef_builder{Id: make([]byte, 16)}.Build()
+		ref := &pb.PassRef{}
+		ref.SetIssued(pb.PassRefByIssued_builder{Serial: []byte("no uuid"), Tenant: tn}.Build())
+
+		_, want := bare.PassPick(ref)
+		x.Equal(codes.InvalidArgument, status.Code(want))
+		_, err := bare.PassPickWithin(t.Context(), tenantScope{}, ref)
+		x.Equal(status.Convert(want).Proto().String(), status.Convert(err).Proto().String())
 	})
 
 	t.Run("a scope that fails is the write's answer for a name, and not asked for a key", func(t *testing.T) {

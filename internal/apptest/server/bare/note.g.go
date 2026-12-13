@@ -258,11 +258,7 @@ func (s noteAddRuled) Add(ctx context.Context, req *apptest.NoteAddRequest) (*ap
 }
 
 func (s NoteServiceServer) Get(ctx context.Context, req *apptest.NoteGetRequest) (*apptest.Note, error) {
-	p, err := NotePick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := NotePickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -563,11 +559,7 @@ func (s NoteServiceServer) Erase(ctx context.Context, req *apptest.NoteRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := NotePick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := NotePickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

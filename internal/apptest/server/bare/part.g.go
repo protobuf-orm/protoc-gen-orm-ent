@@ -292,11 +292,7 @@ func (s partAddRuled) Add(ctx context.Context, req *apptest.PartAddRequest) (*ap
 }
 
 func (s PartServiceServer) Get(ctx context.Context, req *apptest.PartGetRequest) (*apptest.Part, error) {
-	p, err := PartPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := PartPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -618,11 +614,7 @@ func (s PartServiceServer) Erase(ctx context.Context, req *apptest.PartRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := PartPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := PartPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}

@@ -13,15 +13,13 @@ func (w *fileWork) xGet() {
 		") (*", w.Ident, ", error) {")
 	fs := w.Root.Fields
 	req := w.contract("GetRequest")
-	w.P("	p, err := ", name_x, "Pick(req.", fs.Get(req, "ref"), "())")
-	w.P("	if err != nil {")
-	w.P("		return nil, err")
-	w.P("	}")
 	// A row out of scope is one this query does not match, so it is reported
 	// below as NotFound rather than as a refusal -- which is the answer to
 	// give: that a row exists is itself something a caller who may not read it
-	// should not be told.
-	w.P("	p, err = s.narrow(ctx, p)")
+	// should not be told. And so is a row named through one out of scope: the
+	// name is matched within the scope at every step ([fileWork.xPickWithin]),
+	// as a write's is.
+	w.P("	p, err := ", name_x, "PickWithin(ctx, s.Scope, req.", fs.Get(req, "ref"), "())")
 	w.P("	if err != nil {")
 	w.P("		return nil, err")
 	w.P("	}")

@@ -220,11 +220,7 @@ func (s shiftAddRuled) Add(ctx context.Context, req *apptest.ShiftAddRequest) (*
 }
 
 func (s ShiftServiceServer) Get(ctx context.Context, req *apptest.ShiftGetRequest) (*apptest.Shift, error) {
-	p, err := ShiftPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ShiftPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -496,11 +492,7 @@ func (s ShiftServiceServer) Erase(ctx context.Context, req *apptest.ShiftRef) (*
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ShiftPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ShiftPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -959,11 +951,7 @@ func (s tallyAddRuled) Add(ctx context.Context, req *apptest.TallyAddRequest) (*
 }
 
 func (s TallyServiceServer) Get(ctx context.Context, req *apptest.TallyGetRequest) (*apptest.Tally, error) {
-	p, err := TallyPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TallyPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1212,11 +1200,7 @@ func (s TallyServiceServer) Erase(ctx context.Context, req *apptest.TallyRef) (*
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := TallyPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TallyPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
