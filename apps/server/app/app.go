@@ -118,6 +118,9 @@ func (a *App) doWork(ctx context.Context, base *work.FileWork, needs needs) erro
 	if rpcs.HasAdd() || writes || rpcs.HasErase() {
 		w.xSnapshots()
 	}
+	if w.stamps() {
+		w.xStamp()
+	}
 	if rpcs.HasAdd() {
 		w.xAdd()
 	}

@@ -135,9 +135,11 @@ func TestATimeWrittenIsWhatTheDatabaseKeeps(t *testing.T) {
 
 			row, err := db.Note.Get(ctx, mustId(x, v.GetId()))
 			x.NoError(err)
+			// A step past the Add's, which the same clock stamped: a version
+			// never stays where it was (TestAVersionNeverGoesBack).
 			x.NotNil(row.DateErased)
-			x.True(kept.Equal(*row.DateErased), "date_erased is %s", row.DateErased)
-			x.True(kept.Equal(row.DateUpdated), "date_updated is %s", row.DateUpdated)
+			x.True(kept.Add(time.Microsecond).Equal(*row.DateErased), "date_erased is %s", row.DateErased)
+			x.True(kept.Add(time.Microsecond).Equal(row.DateUpdated), "date_updated is %s", row.DateUpdated)
 		})
 
 		// JSON, in a column that keeps every digit it is handed, on both.

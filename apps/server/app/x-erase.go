@@ -45,7 +45,15 @@ func (w *fileWork) xErase() {
 	w.P("")
 
 	// The delete and what a recorder writes about it are one write; see xJoin.
-	w.xJoin("s.Rec != nil || s.admission != nil")
+	// An erase that keeps the row and moves its version is one always: the
+	// version it steps past is read locked, and the lock is the transaction's
+	// ([fileWork.xStamp]).
+	del, ver := w.Entity.GetErasedField(), w.Entity.GetVersionField()
+	if del != nil && ver != nil {
+		w.xJoin("true")
+	} else {
+		w.xJoin("s.Rec != nil || s.admission != nil")
+	}
 
 	// `any`, and not the key's own type spelled out. What a Change carries is
 	// an `any` either way, and Add fills it from the row ent handed back --
@@ -94,8 +102,16 @@ func (w *fileWork) xErase() {
 	w.P("	}")
 	w.P("")
 
+	// Read before the first statement that writes, as a document's tests are:
+	// a failure here leaves nothing to take back.
+	if del != nil && ver != nil {
+		w.P("	at, err := st.stamp(ctx, p)")
+		w.P("	if err != nil {")
+		w.P("		return nil, err")
+		w.P("	}")
+	}
 	w.xWriting()
-	if del := w.Entity.GetErasedField(); del == nil {
+	if del == nil {
 		w.P("	n, err := st.Db.", name, ".Delete().Where(p).Exec(ctx)")
 		w.P("	if err != nil {")
 		w.xEraseRefused()
@@ -111,14 +127,20 @@ func (w *fileWork) xErase() {
 		// erased matches nothing, records nothing and succeeds -- which is what
 		// erasing what was never there has always done.
 		w.P("	u := st.Db.", name, ".Update().Where(p)")
-		w.P("	u.Set", work.EntName(del).Ent(), "(st.now())")
-		if ver := w.Entity.GetVersionField(); ver != nil {
+		if ver == nil {
+			w.P("	u.Set", work.EntName(del).Ent(), "(st.now())")
+		} else {
 			// An erase is a write, so the token moves with it. Nothing can
 			// compare-and-swap against the row afterwards -- it is out of
 			// reach -- but a row brought back by hand would otherwise come
 			// back holding a version that was current before it left, and a
 			// client that had read it then would find its test still passing.
-			w.P("	u.Set", work.EntName(ver).Ent(), "(st.now())")
+			//
+			// Past the version the row holds, as every write's is
+			// ([fileWork.xStamp]), and the mark is the same time: the two are
+			// stamped together, and an erase is when its version says.
+			w.P("	u.Set", work.EntName(del).Ent(), "(at)")
+			w.P("	u.Set", work.EntName(ver).Ent(), "(at)")
 		}
 		w.P("	n, err := u.Save(ctx)")
 		w.P("	if err != nil {")

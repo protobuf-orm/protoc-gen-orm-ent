@@ -18,6 +18,12 @@ import "github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
 // **test** being able to say "now is this", the way [Minter] let one say "the
 // key is this".
 //
+// What a clock behind cannot do is move a version back: a write stamps the
+// later of the clock and the step past the version the row holds
+// ([stampAfter]), read under the write's own lock. A clock behind, or a
+// write whose time was read before another that committed first, is
+// answered with that step.
+//
 // The two together are what make a whole response predictable. With a key that
 // is made up and a time that is read off the wall, a test can assert one field
 // at a time and never the answer itself; with both handed in, the answer is a
@@ -52,7 +58,10 @@ func (w *Work) xClock() {
 	w.P("// one a test has to take apart field by field.")
 	w.P("//")
 	w.P("// It is **not** about clock skew. What a deployment's clocks say to each")
-	w.P("// other is the deployment's business, and nothing here corrects it.")
+	w.P("// other is the deployment's business, and nothing here corrects it --")
+	w.P("// except that a version never goes back: a write stamps it with the")
+	w.P("// later of what the Clock says and the step past the version the row")
+	w.P("// holds ([stampAfter]).")
 	w.P("//")
 	w.P("// A nil Clock is `time.Now`, which is the difference between this and")
 	w.P("// [Minter]: a row has to be stamped with something, so there is no state")
@@ -82,9 +91,8 @@ func (w *Work) xClock() {
 	w.P("// test that hands in nanoseconds is answered what is stored.")
 	w.P("//")
 	w.P("// So a version moves in steps of a microsecond, on SQLite as on")
-	w.P("// PostgreSQL, and two writes of one row within the same microsecond")
-	w.P("// leave the same version. That is known and accepted: a clock that fine")
-	w.P("// was never one the database kept.")
+	w.P("// PostgreSQL: a second write of one row within the same microsecond is")
+	w.P("// stamped a microsecond past the first ([stampAfter]).")
 	w.P("func (s Store) now() ", w.QualifiedGoIdent(work.PkgTime.Ident("Time")), " {")
 	w.P("	if s.Now == nil {")
 	w.P("		return written(", w.QualifiedGoIdent(work.PkgTime.Ident("Now")), "())")
@@ -116,6 +124,27 @@ func (w *Work) xClock() {
 	w.P("// column is the time it was, with fewer digits written into it.")
 	w.P("func written(t ", w.QualifiedGoIdent(work.PkgTime.Ident("Time")), ") ", w.QualifiedGoIdent(work.PkgTime.Ident("Time")), " {")
 	w.P("	return t.UTC().Truncate(", w.QualifiedGoIdent(work.PkgTime.Ident("Microsecond")), ")")
+	w.P("}")
+	w.P("")
+
+	// The step is the column's: a step finer than a microsecond is cut off by
+	// written, on PostgreSQL by the column itself, and the version would come
+	// back the one the row held.
+	t := w.QualifiedGoIdent(work.PkgTime.Ident("Time"))
+	w.P("// stampAfter is the version a write stamps over `prev`, the one the row")
+	w.P("// holds: `now`, or the step past `prev` when `now` is not later than it.")
+	w.P("// So a version never goes back and never comes back to one the row held,")
+	w.P("// whatever a clock says -- a replica's behind, or a write that read its")
+	w.P("// time before another that was executed first.")
+	w.P("//")
+	w.P("// The step is a microsecond, what [written] keeps. `prev` is cut before")
+	w.P("// it is stepped, so a version stored with nanoseconds, which SQLite can")
+	w.P("// hold, is still passed: the cut is less than the step.")
+	w.P("func stampAfter(now, prev ", t, ") ", t, " {")
+	w.P("	if next := written(prev).Add(", w.QualifiedGoIdent(work.PkgTime.Ident("Microsecond")), "); now.Before(next) {")
+	w.P("		return next")
+	w.P("	}")
+	w.P("	return now")
 	w.P("}")
 	w.P("")
 

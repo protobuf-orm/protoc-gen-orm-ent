@@ -21,6 +21,7 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
 )
 
@@ -116,6 +117,22 @@ func (s UserServiceServer) image(v *apptest.User) *apptest.User {
 		}
 	}
 	return out
+}
+func (s UserServiceServer) stamp(ctx context.Context, p predicate.User) (time.Time, error) {
+	q := s.Db.User.Query().Where(p).Select(entUser.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -643,7 +660,11 @@ func (s UserServiceServer) apply(ctx context.Context, ref *apptest.UserRef, doc 
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(14) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
