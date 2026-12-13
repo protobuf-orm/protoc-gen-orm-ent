@@ -1263,6 +1263,25 @@ func (s ValueFieldServiceServer) Apply(ctx context.Context, req *apptest.ValueFi
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), apptest.ValueFieldService_Apply_FullMethodName)
 }
 
+func (s ValueFieldServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.ValueFieldRef) (string, error) {
+	if ref.HasId() {
+		return ValueFieldGetKey(ctx, db, ref)
+	}
+	var z string
+	p, err := ValueFieldPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.ValueField.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "ValueField not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s ValueFieldServiceServer) apply(ctx context.Context, ref *apptest.ValueFieldRef, doc *patchpb.Patch, by string) (*apptest.ValueField, error) {
 	plan := &ormpatch.Plan{Entity: valueFieldOrmEntity}
 	if doc != nil {
@@ -1293,7 +1312,7 @@ func (s ValueFieldServiceServer) apply(ctx context.Context, ref *apptest.ValueFi
 	st := s
 	st.Db = tx.Db
 
-	k, err := ValueFieldGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -1471,6 +1490,18 @@ func ValueFieldPick(req *apptest.ValueFieldRef) (predicate.ValueField, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ValueFieldPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a ValueField is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ValueFieldPickWithin(ctx context.Context, scope Scope, req *apptest.ValueFieldRef) (predicate.ValueField, error) {
+	p, err := ValueFieldPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return ValueFieldNarrow(ctx, scope, p)
 }
 
 type MessageFieldServiceServer struct {
@@ -1951,6 +1982,25 @@ func (s MessageFieldServiceServer) Apply(ctx context.Context, req *apptest.Messa
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), apptest.MessageFieldService_Apply_FullMethodName)
 }
 
+func (s MessageFieldServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.MessageFieldRef) (string, error) {
+	if ref.HasId() {
+		return MessageFieldGetKey(ctx, db, ref)
+	}
+	var z string
+	p, err := MessageFieldPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.MessageField.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "MessageField not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s MessageFieldServiceServer) apply(ctx context.Context, ref *apptest.MessageFieldRef, doc *patchpb.Patch, by string) (*apptest.MessageField, error) {
 	plan := &ormpatch.Plan{Entity: messageFieldOrmEntity}
 	if doc != nil {
@@ -1981,7 +2031,7 @@ func (s MessageFieldServiceServer) apply(ctx context.Context, ref *apptest.Messa
 	st := s
 	st.Db = tx.Db
 
-	k, err := MessageFieldGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -2159,6 +2209,18 @@ func MessageFieldPick(req *apptest.MessageFieldRef) (predicate.MessageField, err
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// MessageFieldPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a MessageField is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func MessageFieldPickWithin(ctx context.Context, scope Scope, req *apptest.MessageFieldRef) (predicate.MessageField, error) {
+	p, err := MessageFieldPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return MessageFieldNarrow(ctx, scope, p)
 }
 
 type MapFieldServiceServer struct {
@@ -2655,6 +2717,25 @@ func (s MapFieldServiceServer) Apply(ctx context.Context, req *apptest.MapFieldA
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), apptest.MapFieldService_Apply_FullMethodName)
 }
 
+func (s MapFieldServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.MapFieldRef) (string, error) {
+	if ref.HasId() {
+		return MapFieldGetKey(ctx, db, ref)
+	}
+	var z string
+	p, err := MapFieldPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.MapField.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "MapField not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s MapFieldServiceServer) apply(ctx context.Context, ref *apptest.MapFieldRef, doc *patchpb.Patch, by string) (*apptest.MapField, error) {
 	plan := &ormpatch.Plan{Entity: mapFieldOrmEntity}
 	if doc != nil {
@@ -2685,7 +2766,7 @@ func (s MapFieldServiceServer) apply(ctx context.Context, ref *apptest.MapFieldR
 	st := s
 	st.Db = tx.Db
 
-	k, err := MapFieldGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -2863,4 +2944,16 @@ func MapFieldPick(req *apptest.MapFieldRef) (predicate.MapField, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// MapFieldPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a MapField is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func MapFieldPickWithin(ctx context.Context, scope Scope, req *apptest.MapFieldRef) (predicate.MapField, error) {
+	p, err := MapFieldPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return MapFieldNarrow(ctx, scope, p)
 }

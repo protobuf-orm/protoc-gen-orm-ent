@@ -140,4 +140,111 @@ func (w *fileWork) xPick() {
 	w.P("	}")
 	w.P("}")
 	w.P("")
+	w.xPickWithin()
+}
+
+// xPickWithin emits `<Entity>PickWithin`, the predicate a reference selects on
+// with the row and every row the reference goes through narrowed by a scope,
+// as a read of each of their entities is.
+//
+// # Why every step, and not only the row
+//
+// A reference by name is a path: a unique index over an edge names a row
+// through the row at the other end of the edge, and that row may itself be
+// named by a name. Each step is a row the name reads, and a name followed
+// through a row the scope keeps from the caller answers whether that row is
+// there and what it is called -- which is what a scope keeps from the caller.
+// Narrowing the row at the end alone leaves the steps unnarrowed wherever the
+// row and its step can be in scope apart. Narrowed at every step, a name
+// through a row out of scope is a name of no row, and answered as one.
+//
+// # How it fails
+//
+// What is not a reference is refused as [<Entity>Pick] refuses it, in its
+// words and field path, before any scope is asked; what the scope answers
+// with -- a failure to say what the caller may see -- is answered as it is.
+func (w *fileWork) xPickWithin() {
+	name_x := w.Ident.GoName
+	pkg := w.Src.GoImportPath
+	x := func(name string) string { return w.entOf(w.Entity, name) }
+	predicate := (w.ent + "/predicate").Ident(name_x)
+	fs := w.Root.Fields
+	ref := w.contract("Ref")
+	which, _ := fs.Which(ref, "key")
+
+	w.P("// ", name_x, "PickWithin answers with the predicate `req` selects on, narrowed")
+	w.P("// by `scope` as a read of a ", name_x, " is, and with every row `req` names")
+	w.P("// it through narrowed by `scope` as a read of that row's entity is. A name")
+	w.P("// through a row `scope` keeps from the caller selects no row.")
+	w.P("func ", name_x, "PickWithin(",
+		/* */ "ctx ", work.IdentContext, ", ",
+		/* */ "scope Scope, ",
+		/* */ "req *", pkg.Ident(name_x), "Ref",
+		") (", predicate, ", error) {")
+	w.P("	p, err := ", name_x, "Pick(req)")
+	w.P("	if err != nil {")
+	w.P("		return nil, err")
+	w.P("	}")
+
+	through := false
+	for _, k := range work.MustRefKeys(w.Entity) {
+		idx, ok := k.(graph.Index)
+		if !ok {
+			continue
+		}
+		edges := false
+		for p := range idx.Props() {
+			if _, ok := p.(graph.Edge); ok {
+				edges = true
+			}
+		}
+		if !edges {
+			continue
+		}
+		if !through {
+			w.P("	switch req.", which, "() {")
+			through = true
+		}
+		// The index's own predicate, made again with each edge's target
+		// narrowed. Its fields are as Pick has them, and Pick has already
+		// said the reference is one.
+		w.P("	case ", pkg.Ident(fs.Case(ref, idx.Name())), ":")
+		w.P("		k := req.", fs.Get(ref, idx.Name()), "()")
+		key := fs.MessageOf(ref, idx.Name())
+		w.P("		ps := []", predicate, "{}")
+		for p := range idx.Props() {
+			name := work.Name(p.Name())
+			get := "k." + fs.Get(key, p.Name()) + "()"
+			switch p_ := p.(type) {
+			case graph.Field:
+				eq := x(work.EntName(p_).Ent() + "EQ")
+				switch p_.Type() {
+				case ormpb.Type_TYPE_UUID:
+					w.P("		if v, err := ", work.PkgEntUuid.Ident("FromBytes"), "(", get, "); err == nil {")
+					w.P("			ps = append(ps, ", eq, "(v))")
+					w.P("		}")
+				case ormpb.Type_TYPE_TIME:
+					w.P("		ps = append(ps, ", eq, "(", get, ".AsTime()))")
+				default:
+					w.P("		ps = append(ps, ", eq, "(", work.ToEnt(p_, get), "))")
+				}
+			case graph.Edge:
+				name_target := work.Name(p_.Target().Name())
+				w.P("		if p, err := ", name_target, "PickWithin(ctx, scope, ", get, "); err != nil {")
+				w.P("			return nil, err")
+				w.P("		} else {")
+				w.P("			ps = append(ps, ", x("Has"+name.Go()+"With"), "(p))")
+				w.P("		}")
+			default:
+				panic("unknown type of graph prop")
+			}
+		}
+		w.P("		p = ", x("And"), "(ps...)")
+	}
+	if through {
+		w.P("	}")
+	}
+	w.P("	return ", name_x, "Narrow(ctx, scope, p)")
+	w.P("}")
+	w.P("")
 }

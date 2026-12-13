@@ -342,6 +342,25 @@ func (s ListFieldServiceServer) Apply(ctx context.Context, req *apptest.ListFiel
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), apptest.ListFieldService_Apply_FullMethodName)
 }
 
+func (s ListFieldServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.ListFieldRef) (string, error) {
+	if ref.HasId() {
+		return ListFieldGetKey(ctx, db, ref)
+	}
+	var z string
+	p, err := ListFieldPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.ListField.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "ListField not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s ListFieldServiceServer) apply(ctx context.Context, ref *apptest.ListFieldRef, doc *patchpb.Patch, by string) (*apptest.ListField, error) {
 	plan := &ormpatch.Plan{Entity: listFieldOrmEntity}
 	if doc != nil {
@@ -372,7 +391,7 @@ func (s ListFieldServiceServer) apply(ctx context.Context, ref *apptest.ListFiel
 	st := s
 	st.Db = tx.Db
 
-	k, err := ListFieldGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -550,4 +569,16 @@ func ListFieldPick(req *apptest.ListFieldRef) (predicate.ListField, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ListFieldPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a ListField is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ListFieldPickWithin(ctx context.Context, scope Scope, req *apptest.ListFieldRef) (predicate.ListField, error) {
+	p, err := ListFieldPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return ListFieldNarrow(ctx, scope, p)
 }

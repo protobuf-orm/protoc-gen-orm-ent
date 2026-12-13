@@ -338,6 +338,25 @@ var badgeOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_key_proto, "Badg
 var badgePatchColumns = entpatch.Columns{
 	1: entBadge.FieldId, 2: entBadge.FieldLabel}
 
+func (s BadgeServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.BadgeRef) (uuid.UUID, error) {
+	if ref.HasIdent() {
+		return BadgeGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := BadgePickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Badge.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Badge not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s BadgeServiceServer) apply(ctx context.Context, ref *apptest.BadgeRef, doc *patchpb.Patch, by string) (*apptest.Badge, error) {
 	plan := &ormpatch.Plan{Entity: badgeOrmEntity}
 	if doc != nil {
@@ -368,7 +387,7 @@ func (s BadgeServiceServer) apply(ctx context.Context, ref *apptest.BadgeRef, do
 	st := s
 	st.Db = tx.Db
 
-	k, err := BadgeGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -560,6 +579,18 @@ func BadgePick(req *apptest.BadgeRef) (predicate.Badge, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// BadgePickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Badge is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func BadgePickWithin(ctx context.Context, scope Scope, req *apptest.BadgeRef) (predicate.Badge, error) {
+	p, err := BadgePick(req)
+	if err != nil {
+		return nil, err
+	}
+	return BadgeNarrow(ctx, scope, p)
 }
 
 type LockerServiceServer struct {
@@ -854,6 +885,25 @@ var lockerOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_key_proto, "Loc
 var lockerPatchColumns = entpatch.Columns{
 	1: entLocker.FieldId, 2: entLocker.FieldLabel}
 
+func (s LockerServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.LockerRef) (string, error) {
+	if ref.HasCode() {
+		return LockerGetKey(ctx, db, ref)
+	}
+	var z string
+	p, err := LockerPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Locker.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Locker not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s LockerServiceServer) apply(ctx context.Context, ref *apptest.LockerRef, doc *patchpb.Patch, by string) (*apptest.Locker, error) {
 	plan := &ormpatch.Plan{Entity: lockerOrmEntity}
 	if doc != nil {
@@ -884,7 +934,7 @@ func (s LockerServiceServer) apply(ctx context.Context, ref *apptest.LockerRef, 
 	st := s
 	st.Db = tx.Db
 
-	k, err := LockerGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -1062,6 +1112,18 @@ func LockerPick(req *apptest.LockerRef) (predicate.Locker, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// LockerPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Locker is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func LockerPickWithin(ctx context.Context, scope Scope, req *apptest.LockerRef) (predicate.Locker, error) {
+	p, err := LockerPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return LockerNarrow(ctx, scope, p)
 }
 
 type HolderServiceServer struct {
@@ -1463,6 +1525,25 @@ var holderOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_key_proto, "Hol
 var holderPatchColumns = entpatch.Columns{
 	1: entHolder.FieldId, 2: entHolder.BadgeColumn, 3: entHolder.LockerColumn}
 
+func (s HolderServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.HolderRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return HolderGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := HolderPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Holder.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Holder not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s HolderServiceServer) apply(ctx context.Context, ref *apptest.HolderRef, doc *patchpb.Patch, by string) (*apptest.Holder, error) {
 	plan := &ormpatch.Plan{Entity: holderOrmEntity}
 	if doc != nil {
@@ -1493,7 +1574,7 @@ func (s HolderServiceServer) apply(ctx context.Context, ref *apptest.HolderRef, 
 	st := s
 	st.Db = tx.Db
 
-	k, err := HolderGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -1675,4 +1756,16 @@ func HolderPick(req *apptest.HolderRef) (predicate.Holder, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// HolderPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Holder is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func HolderPickWithin(ctx context.Context, scope Scope, req *apptest.HolderRef) (predicate.Holder, error) {
+	p, err := HolderPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return HolderNarrow(ctx, scope, p)
 }

@@ -383,6 +383,25 @@ func (s NoteServiceServer) Apply(ctx context.Context, req *apptest.NoteApplyRequ
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), apptest.NoteService_Apply_FullMethodName)
 }
 
+func (s NoteServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.NoteRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return NoteGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := NotePickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Note.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Note not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s NoteServiceServer) apply(ctx context.Context, ref *apptest.NoteRef, doc *patchpb.Patch, by string) (*apptest.Note, error) {
 	plan := &ormpatch.Plan{Entity: noteOrmEntity}
 	if doc != nil {
@@ -421,7 +440,7 @@ func (s NoteServiceServer) apply(ctx context.Context, ref *apptest.NoteRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := NoteGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -636,4 +655,16 @@ func pickNote(req *apptest.NoteRef) (predicate.Note, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// NotePickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Note is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func NotePickWithin(ctx context.Context, scope Scope, req *apptest.NoteRef) (predicate.Note, error) {
+	p, err := NotePick(req)
+	if err != nil {
+		return nil, err
+	}
+	return NoteNarrow(ctx, scope, p)
 }

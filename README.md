@@ -185,7 +185,18 @@ Three things follow from where they are:
   `<Entity>Select(ctx, scope, q, m)` takes the context and the scope and
   answers with an error, and there is no form of it without them: a read that
   has no scope passes `nil`, and says so where it is written.
-- **Neither applies to `Add`.** It builds a row rather than finding one. Whether
+- **A write by a name resolves the name within the scope.** A reference by
+  name is a path: a unique index over an edge names a row through the row at
+  the other end, which may itself be named by a name. `Patch` and `Apply`
+  resolve such a name with `<Entity>PickWithin(ctx, scope, ref)`, which narrows
+  the row and every row the name goes through, each by its own
+  `<Entity>Narrow`. A name through a row out of scope is a name of no row:
+  `NotFound`, in the words and at the point a name nobody has is answered,
+  before anything reads the row. A reference by key names no row it goes
+  through, and is narrowed with the rest of the write. The rows an edge of the
+  request points at are resolved as before, with no scope: what a write may
+  point at is not a predicate of the row it writes (below).
+- **None of this applies to `Add`.** It builds a row rather than finding one. Whether
   a caller may create something, or point an edge at something they cannot see,
   is not a predicate, and it belongs in front.
 

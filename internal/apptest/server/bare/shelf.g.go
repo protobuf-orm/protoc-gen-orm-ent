@@ -266,6 +266,18 @@ func ShelfPick(req *apptest.ShelfRef) (predicate.Shelf, error) {
 	}
 }
 
+// ShelfPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Shelf is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ShelfPickWithin(ctx context.Context, scope Scope, req *apptest.ShelfRef) (predicate.Shelf, error) {
+	p, err := ShelfPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return ShelfNarrow(ctx, scope, p)
+}
+
 type BookServiceServer struct {
 	Store
 
@@ -785,4 +797,16 @@ func BookPick(req *apptest.BookRef) (predicate.Book, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// BookPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Book is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func BookPickWithin(ctx context.Context, scope Scope, req *apptest.BookRef) (predicate.Book, error) {
+	p, err := BookPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return BookNarrow(ctx, scope, p)
 }

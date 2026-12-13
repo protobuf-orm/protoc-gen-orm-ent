@@ -95,3 +95,43 @@ func (w *fileWork) xGetKey() {
 	w.P("}")
 	w.P("")
 }
+
+// xKey emits `key`, the key of the row a write of this server's is about:
+// the reference's own key as it is, and a name resolved within this server's
+// scope ([fileWork.xPickWithin]). A name of no row in scope is NotFound in
+// the words [fileWork.xGetKey] says it in, so a name through a row out of
+// scope and a name nobody has are one answer.
+//
+// The scope is not asked of a key: a key names no row it goes through, and
+// the write narrows the row it names with everything else it runs.
+func (w *fileWork) xKey() {
+	k := w.Entity.Key()
+	t := work.EntGoType(k, w.QualifiedGoIdent)
+	name := w.Entity.Name()
+	fs := w.Root.Fields
+	ref := w.contract("Ref")
+
+	w.P("func (s ", name, "ServiceServer) key(",
+		/* */ "ctx ", work.IdentContext, ", ",
+		/* */ "db *", w.ent.Ident("Client"), ", ",
+		/* */ "ref *", w.Src.GoImportPath.Ident(name+"Ref"),
+		") (", t, ", error) {")
+	w.P("	if ref.", fs.Has(ref, k.Name()), "() {")
+	w.P("		return ", name, "GetKey(ctx, db, ref)")
+	w.P("	}")
+	w.P("	var z ", t)
+	w.P("	p, err := ", name, "PickWithin(ctx, s.Scope, ref)")
+	w.P("	if err != nil {")
+	w.P("		return z, err")
+	w.P("	}")
+	w.P("	v, err := db.", name, ".Query().Where(p).OnlyId(ctx)")
+	w.P("	if err != nil {")
+	w.P("		if ", w.ent.Ident("IsNotFound"), "(err) {")
+	w.P("			return z, ", work.PkgGrpcStatus.Ident("Error"), "(", work.PkgGrpcCodes.Ident("NotFound"), ", \"", name, " not found\")")
+	w.P("		}")
+	w.P("		return z, err")
+	w.P("	}")
+	w.P("	return v, nil")
+	w.P("}")
+	w.P("")
+}
