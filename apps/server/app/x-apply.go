@@ -213,8 +213,16 @@ func (w *fileWork) xApplyPath() {
 		// the stamp through the builder, and they land in different lists:
 		// PostgreSQL rejects the pair as a duplicate assignment, and SQLite
 		// silently keeps one.
+		//
+		// The stamp is decided here, under the row's lock and past the
+		// version the row holds ([fileWork.xStamp]), and not from the clock
+		// alone: a version never goes back.
 		w.Pf("		if !plan.WritesTo(%d) {", ver.Number())
-		w.P("			q.Set", work.EntName(ver).Ent(), "(st.now())")
+		w.P("			next, err := st.stamp(ctx, p)")
+		w.P("			if err != nil {")
+		w.P("				return nil, err")
+		w.P("			}")
+		w.P("			q.Set", work.EntName(ver).Ent(), "(next)")
 		w.P("		}")
 	}
 

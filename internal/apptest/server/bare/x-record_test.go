@@ -569,17 +569,17 @@ type abort struct{ reason string }
 
 func (e *abort) Error() string { return "the database aborted this transaction: " + e.reason }
 
-// What a recorder's failure answers is Internal in this server's words, and
-// still the recorder's error underneath. The words are the server's so that a
+// What a recorder's failure answers is Internal in this server's words alone
+// -- which write could not be recorded, and nothing of the recorder's error --
+// and still the recorder's error underneath. The words are the server's so that a
 // code the recorder's own write was answered with is not read as the caller's
 // (TestRecordIsPartOfTheWrite); the cause is kept so that an app around the
 // store, in the same process, can tell a store that could not finish this just
 // then from a write that is wrong, whichever statement of the transaction the
 // database aborted.
 func TestRecordFailureKeepsItsCause(t *testing.T) {
-	// Taken from what the server answered before the cause was kept, and held
-	// byte for byte: nothing a client reads changes.
-	const said = "record the write by /apptest.TenantService/Add: the database aborted this transaction: deadlock"
+	// The whole of what a caller is told, whatever the recorder said.
+	const said = "record the write by " + pb.TenantService_Add_FullMethodName
 
 	build := func(t *testing.T, do func(context.Context, bare.Server, bare.Change) error) *Server {
 		s := NewServerWith(t, bare.WithRecorder(&recorder{Do: do}))
@@ -598,13 +598,14 @@ func TestRecordFailureKeepsItsCause(t *testing.T) {
 		v, ok := status.FromError(err)
 		x.True(ok, "still a status")
 		x.Equal(codes.Internal, v.Code())
-		x.Equal("record the write by "+pb.TenantService_Add_FullMethodName+": write the trail: the database aborted this transaction: deadlock", v.Message())
+		x.Equal(said, v.Message())
+		x.NotContains(err.Error(), "deadlock", "what is said of it is what the caller is told")
 
 		var cause *abort
 		x.True(errors.As(err, &cause), "the driver's error is reachable")
 		x.Equal("deadlock", cause.reason)
 	})
-	t.Run("a client reads the same code and words as before", func(t *testing.T) {
+	t.Run("a client reads the code and the server's words, and nothing of the recorder's", func(t *testing.T) {
 		x := require.New(t)
 		s := build(t, func(context.Context, bare.Server, bare.Change) error {
 			return &abort{reason: "deadlock"}
@@ -618,6 +619,7 @@ func TestRecordFailureKeepsItsCause(t *testing.T) {
 		x.True(ok)
 		x.Equal(codes.Internal, v.Code())
 		x.Equal(said, v.Message())
+		x.Empty(v.Details())
 	})
 	t.Run("the call's context cancelled is Canceled, in the same words", func(t *testing.T) {
 		x := require.New(t)
@@ -634,7 +636,7 @@ func TestRecordFailureKeepsItsCause(t *testing.T) {
 		v, ok := status.FromError(err)
 		x.True(ok)
 		x.Equal(codes.Canceled, v.Code())
-		x.Equal(said+": context canceled", v.Message())
+		x.Equal(said, v.Message())
 		x.ErrorIs(err, context.Canceled)
 	})
 	t.Run("the call's deadline passed is DeadlineExceeded", func(t *testing.T) {

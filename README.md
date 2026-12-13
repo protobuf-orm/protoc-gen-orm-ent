@@ -213,14 +213,16 @@ trail cannot audit itself into a loop, and it is not narrowed, so it can read
 what it has just been told about.
 
 A recorder that fails takes the write down, and the write answers `Internal`,
-`record the write by <By>: <the recorder's error>`, whatever code the recorder
-said: a conflict on the trail's row is not the caller's conflict. Only a call
-whose own context has ended, with the recorder returning that context's error,
-is answered its code instead, `Canceled` or `DeadlineExceeded`, in the same
-words. In the same process the answer still unwraps to what the recorder
-returned, so an app that tries again a transaction the database aborted reads
-the driver's error with `errors.As` whichever statement was aborted, the
-entity's or the recorder's.
+`record the write by <By>`, whatever code the recorder said: a conflict on the
+trail's row is not the caller's conflict. The words are those and no more:
+nothing of the recorder's error crosses to the caller, since a recorder's error
+is its store's and says what the store holds and where. Only a call whose own
+context has ended, with the recorder returning that context's error, is
+answered its code instead, `Canceled` or `DeadlineExceeded`, in the same words.
+In the same process the answer unwraps to what the recorder returned, so an app
+that tries again a transaction the database aborted reads the driver's error
+with `errors.As` whichever statement was aborted, the entity's or the
+recorder's, and the layer that logs a failed call logs the cause from there.
 
 `<Entity>Narrow` is where the scope is asked, and it is a function of the
 package rather than only a method, because the read most likely to forget is the
@@ -401,7 +403,18 @@ database: the stamps (`date_created`, the version, an erase's mark, whatever the
 `Clock` says), a time an `Add` is handed, and a time a patch document assigns.
 That is what PostgreSQL's `timestamptz` keeps, so an `Add`, which answers the
 row it built, answers what a read gives, and SQLite stores what PostgreSQL
-would. A version therefore moves in steps of a microsecond. What is compared is
+would. A version therefore moves in steps of a microsecond.
+
+**A version never goes back.** A `Patch`, an `Apply` and an `Erase` that keeps
+the row stamp the later of the `Clock` and a microsecond past the version the
+row holds, read under a lock the write's transaction keeps until it commits
+(`FOR UPDATE` on PostgreSQL; on SQLite a transaction that read cannot write
+over a commit it did not see). A replica whose clock is behind, two writes in
+one microsecond, and a write that read its time before another that was
+executed first all leave a version later than the one before it, and never
+one the row held. That costs a write of a versioned row one read of the
+version, and makes an `Erase` of a versioned entity one transaction. An
+`Erase` stamps its mark with the same time as the version. What is compared is
 not cut -- a version a `Patch` tests, a reference by a time -- so a row stored
 before, which on SQLite may hold nanoseconds, is still matched by what a read
 gives of it. A reference by a time therefore names what is stored: look a row
