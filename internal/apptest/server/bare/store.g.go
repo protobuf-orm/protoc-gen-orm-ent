@@ -340,11 +340,14 @@ func (rs Recorders) Record(ctx context.Context, s Server, c Change) error {
 // recorder's own failure.
 //
 // The answer is a [recordFailed], which unwraps to what the recorder
-// returned. The code and the words are for the caller; the cause is for
-// code around this server in the same process, which can then tell a
-// transaction the database aborted on the recorder's row from a write
-// that is wrong, as it can when the entity's own statement is the one
-// aborted.
+// returned. The code and the words are for the caller, and the words are
+// this server's alone -- which write could not be recorded, and nothing
+// of the recorder's error: what a recorder fails with is its store's,
+// and a store's error names its tables, its rows and its server, none of
+// which is the caller's to read. The cause is for code around this server
+// in the same process, which can then tell a transaction the database
+// aborted on the recorder's row from a write that is wrong, as it can
+// when the entity's own statement is the one aborted, and which logs it.
 //
 // It is also where [Change.Method] is filled in. The write sites know
 // which RPC of this server they are, and the request knows what it was
@@ -379,7 +382,7 @@ func record(ctx context.Context, rec Recorder, admit *admission, db *ent.Client,
 			code = status.FromContextError(ended).Code()
 		}
 		return &recordFailed{
-			status: status.Newf(code, "record the write by %s: %s", c.By, err),
+			status: status.Newf(code, "record the write by %s", c.By),
 			cause:  err,
 		}
 	}
@@ -388,6 +391,8 @@ func record(ctx context.Context, rec Recorder, admit *admission, db *ent.Client,
 
 // recordFailed is what [record] answers for a recorder that failed: a
 // status in this server's words, over the error the recorder returned.
+// Error is the status's words too, so that what is said of it anywhere
+// is what the caller is told; the cause is [recordFailed.Unwrap]'s.
 // gRPC answers the status ([recordFailed.GRPCStatus]), and errors.Is and
 // errors.As reach the cause ([recordFailed.Unwrap]).
 //
