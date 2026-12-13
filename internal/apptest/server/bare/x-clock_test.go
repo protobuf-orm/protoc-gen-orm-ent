@@ -90,21 +90,29 @@ func TestClock(t *testing.T) {
 
 	// An erase stamps two fields, and they are written by two statements. That
 	// they agree is not something a wall clock can be asked to demonstrate.
-	t.Run("an erase stamps what it marks and the version together", C(
-		func() time.Time { return at },
-		func(ctx context.Context, x *require.Assertions, c *Client) {
-			v := note_(ctx, x, c, "a")
+	//
+	// A clock that moved between the Add and the Erase: one that did not is
+	// answered with a version a step past the Add's (TestAVersionNeverGoesBack),
+	// and the mark is that time too.
+	t.Run("an erase stamps what it marks and the version together", func(t *testing.T) {
+		now := at
+		C(func() time.Time { return now },
+			func(ctx context.Context, x *require.Assertions, c *Client) {
+				v := note_(ctx, x, c, "a")
+				later := at.Add(time.Hour)
+				now = later
 
-			_, err := c.Note().Erase(ctx, v.Ref())
-			x.NoError(err)
+				_, err := c.Note().Erase(ctx, v.Ref())
+				x.NoError(err)
 
-			row, err := c.Server.Db.Note.Get(ctx, mustId(x, v.GetId()))
-			x.NoError(err)
+				row, err := c.Server.Db.Note.Get(ctx, mustId(x, v.GetId()))
+				x.NoError(err)
 
-			x.NotNil(row.DateErased)
-			x.True(at.Equal(*row.DateErased), "date_erased is %s", row.DateErased)
-			x.True(at.Equal(row.DateUpdated), "date_updated is %s", row.DateUpdated)
-		}))
+				x.NotNil(row.DateErased)
+				x.True(later.Equal(*row.DateErased), "date_erased is %s", row.DateErased)
+				x.True(later.Equal(row.DateUpdated), "date_updated is %s", row.DateUpdated)
+			})(t)
+	})
 
 	// Saying nothing is the wall clock, which is what every server did before
 	// there was anywhere to say otherwise.
