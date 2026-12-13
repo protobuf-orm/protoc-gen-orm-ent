@@ -97,11 +97,7 @@ func (s ShelfServiceServer) image(v *apptest.Shelf) *apptest.Shelf {
 	return out
 }
 func (s ShelfServiceServer) Get(ctx context.Context, req *apptest.ShelfGetRequest) (*apptest.Shelf, error) {
-	p, err := ShelfPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ShelfPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -185,11 +181,7 @@ func (s ShelfServiceServer) Erase(ctx context.Context, req *apptest.ShelfRef) (*
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ShelfPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ShelfPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -264,6 +256,18 @@ func ShelfPick(req *apptest.ShelfRef) (predicate.Shelf, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ShelfPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Shelf is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ShelfPickWithin(ctx context.Context, scope Scope, req *apptest.ShelfRef) (predicate.Shelf, error) {
+	p, err := ShelfPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return ShelfNarrow(ctx, scope, p)
 }
 
 type BookServiceServer struct {
@@ -565,11 +569,7 @@ func (s bookAddRuled) Add(ctx context.Context, req *apptest.BookAddRequest) (*ap
 }
 
 func (s BookServiceServer) Get(ctx context.Context, req *apptest.BookGetRequest) (*apptest.Book, error) {
-	p, err := BookPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := BookPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -706,11 +706,7 @@ func (s BookServiceServer) Erase(ctx context.Context, req *apptest.BookRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := BookPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := BookPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -785,4 +781,16 @@ func BookPick(req *apptest.BookRef) (predicate.Book, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// BookPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Book is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func BookPickWithin(ctx context.Context, scope Scope, req *apptest.BookRef) (predicate.Book, error) {
+	p, err := BookPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return BookNarrow(ctx, scope, p)
 }

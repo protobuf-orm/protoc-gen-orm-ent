@@ -415,11 +415,7 @@ func (s seatAddRuled) AddMany(ctx context.Context, req *apptest.SeatAddManyReque
 }
 
 func (s SeatServiceServer) Get(ctx context.Context, req *apptest.SeatGetRequest) (*apptest.Seat, error) {
-	p, err := SeatPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SeatPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -596,6 +592,25 @@ var seatOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_seat_proto, "Seat
 var seatPatchColumns = entpatch.Columns{
 	1: entSeat.FieldId, 2: entSeat.HolderColumn, 3: entSeat.OrgColumn, 4: entSeat.DeputyColumn}
 
+func (s SeatServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.SeatRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SeatGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SeatPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Seat.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Seat not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s SeatServiceServer) apply(ctx context.Context, ref *apptest.SeatRef, doc *patchpb.Patch, by string) (*apptest.Seat, error) {
 	plan := &ormpatch.Plan{Entity: seatOrmEntity}
 	if doc != nil {
@@ -626,7 +641,7 @@ func (s SeatServiceServer) apply(ctx context.Context, ref *apptest.SeatRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := SeatGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -725,11 +740,7 @@ func (s SeatServiceServer) Erase(ctx context.Context, req *apptest.SeatRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SeatPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SeatPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -831,4 +842,41 @@ func SeatPick(req *apptest.SeatRef) (predicate.Seat, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SeatPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Seat is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SeatPickWithin(ctx context.Context, scope Scope, req *apptest.SeatRef) (predicate.Seat, error) {
+	p, err := SeatPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case apptest.SeatRef_Place_case:
+		k := req.GetPlace()
+		ps := []predicate.Seat{}
+		if p, err := UserPickWithin(ctx, scope, k.GetHolder()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entSeat.HasHolderWith(p))
+		}
+		if p, err := TenantPickWithin(ctx, scope, k.GetOrg()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entSeat.HasOrgWith(p))
+		}
+		p = entSeat.And(ps...)
+	case apptest.SeatRef_Deputy_case:
+		k := req.GetDeputy()
+		ps := []predicate.Seat{}
+		if p, err := UserPickWithin(ctx, scope, k.GetDeputy()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entSeat.HasDeputyWith(p))
+		}
+		p = entSeat.And(ps...)
+	}
+	return SeatNarrow(ctx, scope, p)
 }

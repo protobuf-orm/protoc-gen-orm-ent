@@ -31,14 +31,11 @@ func (w *fileWork) xErase() {
 		/* */ "req *", w.Src.GoImportPath.Ident(name+"Ref"),
 		") (*", w.Src.GoImportPath.Ident(name+"EraseResponse"), ", error) {")
 	w.P(" if s.admission!=nil {ctx=request(ctx,req)}")
-	w.P("	p, err := ", name, "Pick(req)")
-	w.P("	if err != nil {")
-	w.P("		return nil, err")
-	w.P("	}")
 	// Out of scope is out of reach, and erasing what is out of reach succeeds
 	// without erasing anything -- which is the same answer this gives for a
-	// row that was never there, and for the same reason.
-	w.P("	p, err = s.narrow(ctx, p)")
+	// row that was never there, and for the same reason. A row named through
+	// one out of scope is out of reach too ([fileWork.xPickWithin]).
+	w.P("	p, err := ", name, "PickWithin(ctx, s.Scope, req)")
 	w.P("	if err != nil {")
 	w.P("		return nil, err")
 	w.P("	}")

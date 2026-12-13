@@ -56,6 +56,8 @@ func (w *fileWork) xApply() {
 // not the Apply RPC, so it is there for an entity with either verb, and Patch
 // works without an Apply.
 func (w *fileWork) xApplyPath() {
+	w.xKey()
+
 	name_x := w.Ident.GoName
 	v := lowerFirst(name_x)
 
@@ -139,7 +141,17 @@ func (w *fileWork) xApplyPath() {
 	// document may assign the very column the ref selects on. Read back through
 	// the original ref, a write that committed finds nothing and is reported to
 	// its own author as NotFound.
-	w.P("	k, err := ", name_x, "GetKey(ctx, st.Db, ref)")
+	//
+	// A name is resolved within this server's scope, the row and every row
+	// the name goes through ([fileWork.xPickWithin]), as a Get matches a name
+	// and its scope in one query: a name through a row out of scope is a name
+	// of no row, answered NotFound in the same words, at the same point, as a
+	// name nobody has. Resolving it with no scope and narrowing the key after
+	// would answer NotFound too, but later and in the words of whatever reads
+	// the row first, and it would read the rows the name goes through
+	// whatever the scope says of them. A key names no row it goes through, and
+	// is narrowed below with everything else.
+	w.P("	k, err := s.key(ctx, st.Db, ref)")
 	w.P("	if err != nil {")
 	w.P("		return nil, err")
 	w.P("	}")
@@ -152,10 +164,6 @@ func (w *fileWork) xApplyPath() {
 	// a write that matched nothing -- so a row out of scope is reported as a
 	// row that is not there. That is the same answer Get gives, and it comes
 	// from the same absent match rather than from a second rule.
-	//
-	// GetKey above is not narrowed. It resolves the reference, which may be an
-	// alias, and narrowing it would answer NotFound one query earlier while
-	// telling the caller nothing different.
 	w.P("	p, err := s.narrow(ctx, ", w.entOf(w.Entity, "IdEQ"), "(k))")
 	w.P("	if err != nil {")
 	w.P("		return nil, err")

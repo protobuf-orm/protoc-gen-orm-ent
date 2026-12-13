@@ -292,11 +292,7 @@ func (s partAddRuled) Add(ctx context.Context, req *apptest.PartAddRequest) (*ap
 }
 
 func (s PartServiceServer) Get(ctx context.Context, req *apptest.PartGetRequest) (*apptest.Part, error) {
-	p, err := PartPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := PartPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -470,6 +466,25 @@ var partOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_part_proto, "Part
 var partPatchColumns = entpatch.Columns{
 	1: entPart.FieldId, 2: entPart.FieldNumber, 3: entPart.FollowsColumn, 4: entPart.ReplacesColumn, 5: entPart.WithinColumn}
 
+func (s PartServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.PartRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return PartGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := PartPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Part.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Part not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s PartServiceServer) apply(ctx context.Context, ref *apptest.PartRef, doc *patchpb.Patch, by string) (*apptest.Part, error) {
 	plan := &ormpatch.Plan{Entity: partOrmEntity}
 	if doc != nil {
@@ -500,7 +515,7 @@ func (s PartServiceServer) apply(ctx context.Context, ref *apptest.PartRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := PartGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -599,11 +614,7 @@ func (s PartServiceServer) Erase(ctx context.Context, req *apptest.PartRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := PartPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := PartPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -682,4 +693,16 @@ func PartPick(req *apptest.PartRef) (predicate.Part, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// PartPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Part is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func PartPickWithin(ctx context.Context, scope Scope, req *apptest.PartRef) (predicate.Part, error) {
+	p, err := PartPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return PartNarrow(ctx, scope, p)
 }

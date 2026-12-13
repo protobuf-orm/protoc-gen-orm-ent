@@ -35,6 +35,7 @@ import (
 	entMessageField "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/messagefield"
 	entNote "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/note"
 	entPart "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/part"
+	entPass "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/pass"
 	entSeat "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/seat"
 	entShelf "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shelf"
 	entShift "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/shift"
@@ -542,6 +543,8 @@ func WithAdmission(check Admission, entities ...string) Option {
 		a.methods["/apptest.PartService"] = "apptest.Part"
 		a.types["Tenant"] = "apptest.Tenant"
 		a.methods["/apptest.TenantService"] = "apptest.Tenant"
+		a.types["Pass"] = "apptest.Pass"
+		a.methods["/apptest.PassService"] = "apptest.Pass"
 		a.types["User"] = "apptest.User"
 		a.methods["/apptest.UserService"] = "apptest.User"
 		a.types["Seat"] = "apptest.Seat"
@@ -710,6 +713,7 @@ type Scope interface {
 	NoteScope(ctx context.Context) (predicate.Note, error)
 	PartScope(ctx context.Context) (predicate.Part, error)
 	TenantScope(ctx context.Context) (predicate.Tenant, error)
+	PassScope(ctx context.Context) (predicate.Pass, error)
 	UserScope(ctx context.Context) (predicate.User, error)
 	SeatScope(ctx context.Context) (predicate.Seat, error)
 	ShelfScope(ctx context.Context) (predicate.Shelf, error)
@@ -759,6 +763,9 @@ func (Unscoped) PartScope(_ context.Context) (predicate.Part, error) {
 	return nil, nil
 }
 func (Unscoped) TenantScope(_ context.Context) (predicate.Tenant, error) {
+	return nil, nil
+}
+func (Unscoped) PassScope(_ context.Context) (predicate.Pass, error) {
 	return nil, nil
 }
 func (Unscoped) UserScope(_ context.Context) (predicate.User, error) {
@@ -1000,6 +1007,26 @@ func (ss Scopes) TenantScope(ctx context.Context) (predicate.Tenant, error) {
 	}
 
 	return entTenant.And(ps...), nil
+}
+
+func (ss Scopes) PassScope(ctx context.Context) (predicate.Pass, error) {
+	ps := make([]predicate.Pass, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.PassScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return entPass.And(ps...), nil
 }
 
 func (ss Scopes) UserScope(ctx context.Context) (predicate.User, error) {
@@ -1401,6 +1428,7 @@ func (s Server) ListField() apptest.ListFieldServiceServer {
 func (s Server) Note() apptest.NoteServiceServer     { return NoteServiceServer{Store: s.Store} }
 func (s Server) Part() apptest.PartServiceServer     { return PartServiceServer{Store: s.Store} }
 func (s Server) Tenant() apptest.TenantServiceServer { return TenantServiceServer{Store: s.Store} }
+func (s Server) Pass() apptest.PassServiceServer     { return PassServiceServer{Store: s.Store} }
 func (s Server) User() apptest.UserServiceServer     { return UserServiceServer{Store: s.Store} }
 func (s Server) Seat() apptest.SeatServiceServer     { return SeatServiceServer{Store: s.Store} }
 func (s Server) Shelf() apptest.ShelfServiceServer   { return ShelfServiceServer{Store: s.Store} }

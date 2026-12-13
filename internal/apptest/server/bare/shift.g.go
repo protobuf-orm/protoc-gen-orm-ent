@@ -220,11 +220,7 @@ func (s shiftAddRuled) Add(ctx context.Context, req *apptest.ShiftAddRequest) (*
 }
 
 func (s ShiftServiceServer) Get(ctx context.Context, req *apptest.ShiftGetRequest) (*apptest.Shift, error) {
-	p, err := ShiftPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ShiftPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -340,6 +336,25 @@ var shiftOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_shift_proto, "Sh
 var shiftPatchColumns = entpatch.Columns{
 	1: entShift.FieldId, 2: entShift.FieldDesk, 3: entShift.FieldStartsAt}
 
+func (s ShiftServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.ShiftRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return ShiftGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := ShiftPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Shift.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Shift not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s ShiftServiceServer) apply(ctx context.Context, ref *apptest.ShiftRef, doc *patchpb.Patch, by string) (*apptest.Shift, error) {
 	plan := &ormpatch.Plan{Entity: shiftOrmEntity}
 	if doc != nil {
@@ -378,7 +393,7 @@ func (s ShiftServiceServer) apply(ctx context.Context, ref *apptest.ShiftRef, do
 	st := s
 	st.Db = tx.Db
 
-	k, err := ShiftGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -477,11 +492,7 @@ func (s ShiftServiceServer) Erase(ctx context.Context, req *apptest.ShiftRef) (*
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ShiftPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ShiftPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -566,6 +577,18 @@ func ShiftPick(req *apptest.ShiftRef) (predicate.Shift, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ShiftPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Shift is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ShiftPickWithin(ctx context.Context, scope Scope, req *apptest.ShiftRef) (predicate.Shift, error) {
+	p, err := ShiftPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return ShiftNarrow(ctx, scope, p)
 }
 
 type WriteOnlyServiceServer struct {
@@ -928,11 +951,7 @@ func (s tallyAddRuled) Add(ctx context.Context, req *apptest.TallyAddRequest) (*
 }
 
 func (s TallyServiceServer) Get(ctx context.Context, req *apptest.TallyGetRequest) (*apptest.Tally, error) {
-	p, err := TallyPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TallyPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1033,6 +1052,25 @@ func (s TallyServiceServer) Apply(ctx context.Context, req *apptest.TallyApplyRe
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), apptest.TallyService_Apply_FullMethodName)
 }
 
+func (s TallyServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.TallyRef) (string, error) {
+	if ref.HasId() {
+		return TallyGetKey(ctx, db, ref)
+	}
+	var z string
+	p, err := TallyPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Tally.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Tally not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s TallyServiceServer) apply(ctx context.Context, ref *apptest.TallyRef, doc *patchpb.Patch, by string) (*apptest.Tally, error) {
 	plan := &ormpatch.Plan{Entity: tallyOrmEntity}
 	if doc != nil {
@@ -1063,7 +1101,7 @@ func (s TallyServiceServer) apply(ctx context.Context, ref *apptest.TallyRef, do
 	st := s
 	st.Db = tx.Db
 
-	k, err := TallyGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -1162,11 +1200,7 @@ func (s TallyServiceServer) Erase(ctx context.Context, req *apptest.TallyRef) (*
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := TallyPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TallyPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -1241,4 +1275,16 @@ func TallyPick(req *apptest.TallyRef) (predicate.Tally, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// TallyPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Tally is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func TallyPickWithin(ctx context.Context, scope Scope, req *apptest.TallyRef) (predicate.Tally, error) {
+	p, err := TallyPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return TallyNarrow(ctx, scope, p)
 }

@@ -408,11 +408,7 @@ func (s userAddRuled) AddMany(ctx context.Context, req *apptest.UserAddManyReque
 }
 
 func (s UserServiceServer) Get(ctx context.Context, req *apptest.UserGetRequest) (*apptest.User, error) {
-	p, err := UserPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := UserPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -575,6 +571,25 @@ func (s UserServiceServer) Apply(ctx context.Context, req *apptest.UserApplyRequ
 	return s.apply(ctx, req.GetRef(), req.GetPatch(), apptest.UserService_Apply_FullMethodName)
 }
 
+func (s UserServiceServer) key(ctx context.Context, db *ent.Client, ref *apptest.UserRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return UserGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := UserPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.User.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "User not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
+
 func (s UserServiceServer) apply(ctx context.Context, ref *apptest.UserRef, doc *patchpb.Patch, by string) (*apptest.User, error) {
 	plan := &ormpatch.Plan{Entity: userOrmEntity}
 	if doc != nil {
@@ -613,7 +628,7 @@ func (s UserServiceServer) apply(ctx context.Context, ref *apptest.UserRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := UserGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -719,11 +734,7 @@ func (s UserServiceServer) Erase(ctx context.Context, req *apptest.UserRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := UserPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := UserPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -812,4 +823,28 @@ func UserPick(req *apptest.UserRef) (predicate.User, error) {
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// UserPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a User is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func UserPickWithin(ctx context.Context, scope Scope, req *apptest.UserRef) (predicate.User, error) {
+	p, err := UserPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case apptest.UserRef_Alias_case:
+		k := req.GetAlias()
+		ps := []predicate.User{}
+		ps = append(ps, entUser.AliasEQ(k.GetAlias()))
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entUser.HasTenantWith(p))
+		}
+		p = entUser.And(ps...)
+	}
+	return UserNarrow(ctx, scope, p)
 }

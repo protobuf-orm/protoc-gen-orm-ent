@@ -1,0 +1,42 @@
+edition = "2023";
+
+package apptest;
+
+import "apptest/tenant.proto";
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest";
+
+// Pass is named by a UUID that is not its key, through its Tenant: a unique
+// index of a UUID field and an edge, which is the one shape a reference
+// carries a value of its own that has to be decoded beside a step.
+message Pass {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  bytes serial = 2 [(orm.field) = {type: TYPE_UUID}];
+  Tenant tenant = 3 [(orm.edge) = {}];
+  string label = 4;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}}
+    indexes: [{
+      name: "issued"
+      refs: [
+        {
+          name: "serial"
+          number: 2
+        },
+        {
+          name: "tenant"
+          number: 3
+        }
+      ]
+      unique: true
+    }]
+  };
+}

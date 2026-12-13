@@ -513,6 +513,71 @@ func TenantGetById(v []byte) *TenantGetRequest {
 	return TenantGetRequest_builder{Ref: TenantById(v)}.Build()
 }
 
+func (x *PassRef) Pick() *PassGetRequest {
+	return PassGetRequest_builder{Ref: x}.Build()
+}
+
+func (x *Pass) Ref() *PassRef {
+	if v := x.GetId(); len(v) > 0 {
+		return PassById(v)
+	}
+	{
+		v1 := x.GetSerial()
+		v2 := x.GetTenant()
+		if len(v1) > 0 && v2 != nil {
+			return PassByIssued(v1, v2.Ref())
+		}
+	}
+
+	return nil
+}
+
+func (x *Pass) Pick() *PassGetRequest {
+	return x.Ref().Pick()
+}
+
+func (x *PassRef) Picks(v *Pass) bool {
+	switch x.WhichKey() {
+	case PassRef_Id_case:
+		return bytes.Equal(x.GetId(), v.GetId())
+	case PassRef_Issued_case:
+		x := x.GetIssued()
+		return (bytes.Equal(x.GetSerial(), v.GetSerial())) &&
+			(x.GetTenant().Picks(v.GetTenant()))
+	default:
+		return false
+	}
+}
+
+func (x *PassGetRequest) WithSelect(f func(s *PassSelect)) *PassGetRequest {
+	if !x.HasSelect() {
+		x.SetSelect(&PassSelect{})
+	}
+	f(x.GetSelect())
+	return x
+}
+
+func PassById(v []byte) *PassRef {
+	x := &PassRef{}
+	x.SetId(v)
+	return x
+}
+
+func PassGetById(v []byte) *PassGetRequest {
+	return PassGetRequest_builder{Ref: PassById(v)}.Build()
+}
+
+func PassByIssued(serial []byte, tenant *TenantRef) *PassRef {
+	x := &PassRefByIssued{}
+	x.SetSerial(serial)
+	x.SetTenant(tenant)
+	return PassRef_builder{Issued: x}.Build()
+}
+
+func PassGetByIssued(serial []byte, tenant *TenantRef) *PassGetRequest {
+	return PassGetRequest_builder{Ref: PassByIssued(serial, tenant)}.Build()
+}
+
 func (x *UserRef) Pick() *UserGetRequest {
 	return UserGetRequest_builder{Ref: x}.Build()
 }
