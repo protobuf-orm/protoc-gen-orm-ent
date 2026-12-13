@@ -390,7 +390,18 @@ database: the stamps (`date_created`, the version, an erase's mark, whatever the
 `Clock` says), a time an `Add` is handed, and a time a patch document assigns.
 That is what PostgreSQL's `timestamptz` keeps, so an `Add`, which answers the
 row it built, answers what a read gives, and SQLite stores what PostgreSQL
-would. A version therefore moves in steps of a microsecond. What is compared is
+would. A version therefore moves in steps of a microsecond.
+
+**A version never goes back.** A `Patch`, an `Apply` and an `Erase` that keeps
+the row stamp the later of the `Clock` and a microsecond past the version the
+row holds, read under a lock the write's transaction keeps until it commits
+(`FOR UPDATE` on PostgreSQL; on SQLite a transaction that read cannot write
+over a commit it did not see). A replica whose clock is behind, two writes in
+one microsecond, and a write that read its time before another that was
+executed first all leave a version later than the one before it, and never
+one the row held. That costs a write of a versioned row one read of the
+version, and makes an `Erase` of a versioned entity one transaction. An
+`Erase` stamps its mark with the same time as the version. What is compared is
 not cut -- a version a `Patch` tests, a reference by a time -- so a row stored
 before, which on SQLite may hold nanoseconds, is still matched by what a read
 gives of it. A reference by a time therefore names what is stored: look a row
