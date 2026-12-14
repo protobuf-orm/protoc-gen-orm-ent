@@ -410,8 +410,14 @@ would. A version therefore moves in steps of a microsecond.
 **A version never goes back.** A `Patch`, an `Apply` and an `Erase` that keeps
 the row stamp the later of the `Clock` and a microsecond past the version the
 row holds, read under a lock the write's transaction keeps until it commits
-(`FOR UPDATE` on PostgreSQL; on SQLite a transaction that read cannot write
-over a commit it did not see). A replica whose clock is behind, two writes in
+(`FOR NO KEY UPDATE` on PostgreSQL; on SQLite a transaction that read cannot
+write over a commit it did not see). That is the lock the write's `UPDATE`
+takes anyway: two writers of a row go one at a time, and a transaction that
+has written a row whose foreign key names this one does not hold the write
+up, as `FOR UPDATE` would (two such transactions each writing the row would
+be a deadlock). A write that changes a column a foreign key could name, one
+under a unique index that is not partial, is given `FOR UPDATE` by PostgreSQL
+for its `UPDATE`, as it is with no read before it. A replica whose clock is behind, two writes in
 one microsecond, and a write that read its time before another that was
 executed first all leave a version later than the one before it, and never
 one the row held. That costs a write of a versioned row one read of the
