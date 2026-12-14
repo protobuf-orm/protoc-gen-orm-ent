@@ -75,12 +75,31 @@ func (w *fileWork) stamps() bool {
 // newer of two answers, an index dropping an older document -- takes the
 // later state for the stale one.
 //
-// So the version the write steps past is read with the row locked: `FOR
-// UPDATE` on PostgreSQL, which waits for a writer ahead and answers with what
-// it committed; on SQLite a transaction that reads and then writes either
+// So the version the write steps past is read with the row locked: `FOR NO
+// KEY UPDATE` on PostgreSQL, which waits for a writer ahead and answers with
+// what it committed; on SQLite a transaction that reads and then writes either
 // holds the database's lock across both or is refused the write, so what it
 // read is what the row holds when it writes. The lock is the transaction's,
 // so the write that follows in it is the next one the row sees.
+//
+// # Why NO KEY UPDATE and not FOR UPDATE
+//
+// It is the lock the UPDATE that follows takes anyway, taken a statement
+// earlier. It conflicts with itself, with `FOR UPDATE` and with every UPDATE
+// or DELETE of the row, so two writers of a row still go one at a time. It
+// does not conflict with `FOR KEY SHARE`, which is what PostgreSQL takes on a
+// row while another transaction inserts or updates a row whose foreign key
+// names it. `FOR UPDATE` does: it made the write wait for every open
+// transaction that had just written a row referring to this one, where the
+// UPDATE alone would not have, and two of those each holding the reference
+// and each writing the row were a deadlock (40P01) the plain UPDATE never was.
+// A write that does change a column a foreign key could name -- one under a
+// unique index that is not partial; the key itself is never written -- is
+// given `FOR UPDATE` by PostgreSQL for that UPDATE, as it would be with no
+// read before it, and waits for those transactions as the UPDATE alone did.
+//
+// A dialect neither of these takes `FOR UPDATE`: the store refuses one today
+// (`entpatch.Supports`), and NO KEY UPDATE is PostgreSQL's alone.
 //
 // Not in the statement: SQLite keeps a time as text, and the later of two
 // times, one a column and one a step past it, is arithmetic it does not do at
@@ -101,7 +120,11 @@ func (w *fileWork) xStamp() {
 		", p ", w.entPkg().Ident(name_x), ") (", t, ", error) {")
 	w.P("	q := s.Db.", name_x, ".Query().Where(p).Select(", w.entOf(w.Entity, "Field"+work.EntName(ver).Ent()), ")")
 	w.P("	q.Modify(func(q *", work.PkgEntSQLBuilder.Ident("Selector"), ") {")
-	w.P("		if s.Db.Dialect() != ", work.PkgEntDialect.Ident("SQLite"), " { q.ForUpdate() }")
+	w.P("		switch s.Db.Dialect() {")
+	w.P("		case ", work.PkgEntDialect.Ident("SQLite"), ":")
+	w.P("		case ", work.PkgEntDialect.Ident("Postgres"), ": q.For(", work.PkgEntSQLBuilder.Ident("LockNoKeyUpdate"), ")")
+	w.P("		default: q.ForUpdate()")
+	w.P("		}")
 	w.P("	})")
 	w.P("	v, err := q.Only(ctx)")
 	w.P("	if err != nil {")

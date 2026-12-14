@@ -121,7 +121,11 @@ func (s UserServiceServer) image(v *apptest.User) *apptest.User {
 func (s UserServiceServer) stamp(ctx context.Context, p predicate.User) (time.Time, error) {
 	q := s.Db.User.Query().Where(p).Select(entUser.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

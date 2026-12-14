@@ -2,6 +2,7 @@ package bare_test
 
 import (
 	"context"
+	"database/sql/driver"
 	"fmt"
 	"os"
 	"sync"
@@ -18,7 +19,9 @@ import (
 
 	pb "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
+	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/book"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/server/bare"
+	"github.com/protobuf-orm/protoc-gen-orm-ent/runtime/enttx"
 )
 
 // A row's version never goes back. A write stamps the later of its clock and a
@@ -227,6 +230,121 @@ func TestAVersionNeverGoesBackUnderARace(t *testing.T) {
 			}
 			was := a.v.GetDateUpdated().AsTime()
 			x.False(row.DateUpdated.Before(was), "the version is %s, and a write was answered %s", row.DateUpdated, was)
+		})
+	}
+}
+
+// Two transactions that each write a row referring to a versioned row, and
+// then each write the versioned row, both commit, one after the other. Each
+// holds `FOR KEY SHARE` on the row from its reference until it ends --
+// PostgreSQL takes it for the foreign key -- and the lock the stamp is read
+// under is the one the write's UPDATE takes anyway, `FOR NO KEY UPDATE`, which
+// that does not conflict with: the first writes, the second waits for it to
+// end and then writes.
+//
+// Under `FOR UPDATE` each waited for the other's reference, and PostgreSQL
+// broke the pair with `deadlock detected` (40P01) every time. An app that books
+// a thing -- a row referring to it -- and moves the thing's version in the
+// same transaction, beside a second booking of the thing, is this.
+//
+// What they write is `alias`, which no foreign key can name: its unique index
+// is partial. A write of a column one can name -- `body`, unique on every row
+// -- is given `FOR UPDATE` by PostgreSQL for the UPDATE itself, read or no
+// read before it, and two such transactions are PostgreSQL's own deadlock, the
+// one the plain UPDATE always had; the stamp neither adds nor removes it.
+//
+// PostgreSQL only: SQLite has no row locks, and a second writer there waits
+// for the database or is refused, whatever either referred to.
+func TestTwoTransactionsReferringToAVersionedRowBothWriteIt(t *testing.T) {
+	dsn := os.Getenv(Postgres)
+	if dsn == "" {
+		t.Skipf("%s is not set; see the const for what it wants", Postgres)
+	}
+
+	ctx := context.TODO()
+	drv, err := entsql.Open(dialect.Postgres, dsn)
+	require.NoError(t, err)
+	t.Cleanup(func() { drv.Close() })
+	db := ent.NewClient(ent.Driver(drv))
+	require.NoError(t, db.Schema.Create(ctx))
+
+	s, err := bare.NewServer(db)
+	require.NoError(t, err)
+
+	writes := []struct {
+		name  string
+		write func(ctx context.Context, s pb.Server, v *pb.Note, alias string) error
+	}{
+		{"a Patch", func(ctx context.Context, s pb.Server, v *pb.Note, alias string) error {
+			_, err := s.Note().Patch(ctx, pb.NotePatchRequest_builder{
+				Ref: v.Ref(), Alias: z.Ptr(alias), DateUpdatedForce: z.Ptr(true),
+			}.Build())
+			return err
+		}},
+		{"an Apply", func(ctx context.Context, s pb.Server, v *pb.Note, alias string) error {
+			doc, err := patch.New("apptest.Note", patch.Target(patch.Name("alias")).Assign(patch.Str(alias)))
+			if err != nil {
+				return err
+			}
+			_, err = s.Note().Apply(ctx, pb.NoteApplyRequest_builder{Ref: v.Ref(), Patch: doc}.Build())
+			return err
+		}},
+		{"an Erase", func(ctx context.Context, s pb.Server, v *pb.Note, _ string) error {
+			_, err := s.Note().Erase(ctx, v.Ref())
+			return err
+		}},
+	}
+	for i, w := range writes {
+		t.Run(w.name, func(t *testing.T) {
+			x := require.New(t)
+
+			tag := fmt.Sprintf("refer-%d-%d", i, time.Now().UnixNano())
+			v, err := s.Note().Add(ctx, pb.NoteAddRequest_builder{Alias: z.Ptr(tag), Body: z.Ptr(tag)}.Build())
+			x.NoError(err)
+			books := []string{tag + "-a", tag + "-b"}
+			t.Cleanup(func() {
+				for _, b := range books {
+					db.Book.DeleteOneId(b).Exec(ctx)
+				}
+				db.Note.DeleteOneId(mustId(x, v.GetId())).Exec(ctx)
+			})
+
+			// Both refer to the row before either writes it.
+			ins := make([]pb.Server, len(books))
+			txs := make([]driver.Tx, len(books))
+			for j, b := range books {
+				txd, tx, err := dialect.BeginTx(ctx, drv)
+				x.NoError(err)
+				defer tx.Rollback()
+				in, err := enttx.Rebind(pb.Server(s), txd)
+				x.NoError(err)
+				_, err = in.Book().Add(ctx, pb.BookAddRequest_builder{Id: b, Pinned: v.Ref()}.Build())
+				x.NoError(err)
+				ins[j], txs[j] = in, tx
+			}
+
+			errs := make(chan error, len(books))
+			for j := range books {
+				go func() {
+					err := w.write(ctx, ins[j], v, books[j])
+					if err == nil {
+						err = txs[j].Commit()
+					}
+					errs <- err
+				}()
+			}
+			for range books {
+				select {
+				case err := <-errs:
+					x.NoError(err)
+				case <-time.After(30 * time.Second):
+					x.FailNow("a write never ended")
+				}
+			}
+
+			n, err := db.Book.Query().Where(book.IdIn(books...)).Count(ctx)
+			x.NoError(err)
+			x.Equal(len(books), n, "both transactions committed")
 		})
 	}
 }
