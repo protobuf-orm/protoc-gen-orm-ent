@@ -52,7 +52,8 @@ func TableOf(e graph.Entity) string { return strings.ToLower(e.Name()) }
 //
 // The table because a database keeps index names in one place for every table
 // -- a PostgreSQL schema, a SQLite database -- so `page` alone would be one
-// index for every entity that has one.
+// index for every entity that has one. With it, two entities may still meet in
+// one key, `user_group_slug` of `User_Group` and of `User`, and are refused.
 func IndexKey(e graph.Entity, index string) string { return TableOf(e) + "_" + index }
 
 // MaxIndexKey is the longest [IndexKey] there may be. PostgreSQL keeps the first

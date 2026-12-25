@@ -82,3 +82,32 @@ message Group_Seat_2 {
     ]
   };
 }
+
+// User has a table whose name begins User_Group's, and an index whose name with
+// the table's, `user_group_alias`, begins as one of User_Group's would. A
+// `group_slug` here would be `user_group_slug`, which is that one's `slug`, and
+// the plugin refuses it.
+message User {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  string group_alias = 2;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}}
+    indexes: [
+      {
+        name: "group_alias"
+        refs: [
+          {
+            name: "group_alias"
+            number: 2
+          }
+        ]
+      }
+    ]
+  };
+}

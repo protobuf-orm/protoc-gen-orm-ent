@@ -2,6 +2,12 @@ package main
 
 import (
 	"testing"
+
+	"github.com/protobuf-orm/protobuf-orm/ormpb"
+	"google.golang.org/protobuf/compiler/protogen"
+	"google.golang.org/protobuf/proto"
+	d "google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/pluginpb"
 )
 
 // An underscore in an entity's name is ent's to read, in the name of a file
@@ -24,6 +30,70 @@ func TestAnEntityWhoseUnderscoreEntCannotHaveIsRefused(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			p := schema(t, map[string][]string{"x.proto": c.entities})
 			err := handler().Run(p)
+			if c.want == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err == nil || err.Error() != c.want {
+				t.Errorf("got  %v\nwant %q", err, c.want)
+			}
+			if n := len(p.Response().GetFile()); n != 0 {
+				t.Errorf("%d files were written", n)
+			}
+		})
+	}
+}
+
+// indexed gives the `i`th entity of the file of `req` a string field `slug` and
+// an index on it called `name`, or of no name.
+func indexed(req *pluginpb.CodeGeneratorRequest, i int, name string) {
+	m := req.ProtoFile[0].MessageType[i]
+	m.Field = append(m.Field, &d.FieldDescriptorProto{
+		Name: proto.String("slug"), Number: proto.Int32(2), Type: d.FieldDescriptorProto_TYPE_STRING.Enum(),
+	})
+	index := ormpb.Index_builder{Refs: []*ormpb.Ref{ormpb.Ref_builder{Name: "slug", Number: 2}.Build()}}
+	if name != "" {
+		index.Name = proto.String(name)
+	}
+	v := proto.GetExtension(m.Options, ormpb.E_Message).(*ormpb.MessageOptions)
+	v.SetIndexes([]*ormpb.Index{index.Build()})
+	proto.SetExtension(m.Options, ormpb.E_Message, v)
+}
+
+// Two indexes of two entities stored as one name are refused, naming both,
+// whichever is declared first and whether the name was declared or is the one
+// ent makes of the columns. Neither this plugin nor ent said anything, and the
+// first migration failed: `relation "user_group_slug" already exists`.
+func TestTwoIndexesOfTwoEntitiesStoredAsOneNameAreRefused(t *testing.T) {
+	for _, c := range []struct {
+		name     string
+		entities [2]string
+		indexes  [2]string
+		want     string
+	}{
+		{
+			"both declared", [2]string{"User_Group", "User"}, [2]string{"slug", "group_slug"},
+			"t.User: index \"slug\" of t.User_Group and index \"group_slug\" of this one are both stored as \"user_group_slug\", and a database holds one index of a name, whatever its table; name one of the two otherwise",
+		},
+		{
+			"the other first, and one of no name", [2]string{"User", "User_Group"}, [2]string{"group_slug", ""},
+			"t.User_Group: index \"group_slug\" of t.User and an index of no name of this one are both stored as \"user_group_slug\", and a database holds one index of a name, whatever its table; name one of the two otherwise",
+		},
+		{"one name on two tables", [2]string{"User_Group", "User"}, [2]string{"slug", "slug"}, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			req := schemaRequest(map[string][]string{"x.proto": c.entities[:]})
+			for i, name := range c.indexes {
+				indexed(req, i, name)
+			}
+			p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			err = handler().Run(p)
 			if c.want == "" {
 				if err != nil {
 					t.Fatal(err)

@@ -108,3 +108,11 @@ jobs:
         working-directory: internal/apptest
         env:
           APPTEST_POSTGRES: postgres://app:app@127.0.0.1:5432/apptest?sslmode=disable
+
+      # What the names are stored as, which is the database's to refuse.
+      - run: go generate ./...
+        working-directory: internal/nametest
+      - run: go test ./... -count=1
+        working-directory: internal/nametest
+        env:
+          APPTEST_POSTGRES: postgres://app:app@127.0.0.1:5432/apptest?sslmode=disable

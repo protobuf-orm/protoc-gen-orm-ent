@@ -19,8 +19,8 @@ import (
 //   - A prop named as an edge's key, `tenant_id` beside `tenant`: see
 //     refuseEdgeKeys.
 //   - A prop named `id` beside a key named otherwise: see refuseEntKey.
-//   - Two indexes stored as one name, and a declared name too long for
-//     PostgreSQL: see refuseIndexKeys.
+//   - Two indexes stored as one name, of one entity or of two, and a declared
+//     name too long for PostgreSQL: see refuseIndexKeys.
 //   - A default its field's type does not read: see work.Default.
 //   - A field typed as a message, or encoded as a group: see refuseTypes.
 //   - An edge with a default, or an on_delete this generator does not know:
@@ -34,6 +34,7 @@ func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 	// The entities already asked about, in the order they are declared: what
 	// two entities meet in is said of the second, naming the first.
 	seen := []graph.Entity{}
+	keys := indexKeys{}
 	for _, f := range p.Files {
 		for _, m := range f.Messages {
 			e, ok := g.Entities[m.Desc.FullName()]
@@ -45,7 +46,7 @@ func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 				refuseInverseNames(e),
 				refuseEdgeKeys(e),
 				refuseEntKey(e),
-				refuseIndexKeys(e),
+				refuseIndexKeys(keys, e),
 				refuseDefaults(e),
 				refuseTypes(e),
 				refuseEdges(e),

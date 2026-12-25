@@ -480,8 +480,10 @@ the table -- where a name made of the columns, which ent gives an index it is
 not told one for, is a new index beside the old one, and a migration drops no
 index. An index that declares no name keeps ent's, `<table>_<column>_<column>`,
 and so does a unique field an entity that erases softly promotes to a partial
-index. Two indexes of one entity stored as one name are refused, and so is a
-declared name longer than PostgreSQL keeps (63 bytes, with the table's).
+index. Two indexes stored as one name are refused, and so is a declared name
+longer than PostgreSQL keeps (63 bytes, with the table's). The two may be of two
+entities, since a database keeps the index names of every table in one place:
+`slug` on `User_Group` and `group_slug` on `User` are both `user_group_slug`.
 
 A unique index names a row in the entity's reference, `<Entity>Ref`, and
 `<Entity>Pick` reads it -- unless it is `hidden`: then it is a unique index of
