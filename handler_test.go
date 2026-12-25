@@ -753,3 +753,28 @@ func TestADefaultOfAListThatIsNotEmptyIsRefused(t *testing.T) {
 		t.Errorf("the empty default was refused: %v", err)
 	}
 }
+
+// A field that says TYPE_ENUM and is declared as something else has no names
+// for a default to be read by, and is told that. It was told that no value of
+// the enum is called that, of an enum there is not. A number needs no names,
+// and is not refused.
+func TestADefaultByNameOfAFieldThatIsNoEnumIsRefused(t *testing.T) {
+	opts := func(v string) *ormpb.FieldOptions {
+		return ormpb.FieldOptions_builder{Type: ormpb.Type_TYPE_ENUM.Enum(), Default: proto.String(v)}.Build()
+	}
+
+	p, err := defaults(t, false, opts("LEVEL_HARD"))
+	want := "t.Note.level: default \"LEVEL_HARD\": the field says `type: TYPE_ENUM` and is not declared as an enum, so there are no names to read it by; say a default the field's type reads, or none"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
+	}
+	if n := len(p.Response().GetFile()); n != 0 {
+		t.Errorf("%d files were written", n)
+	}
+
+	for _, v := range []string{"", "3"} {
+		if _, err := defaults(t, false, opts(v)); err != nil {
+			t.Errorf("default %q was refused: %v", v, err)
+		}
+	}
+}

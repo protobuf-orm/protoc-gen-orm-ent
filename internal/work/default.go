@@ -77,7 +77,7 @@ func DefaultOf(p graph.Field) (string, bool, error) {
 }
 
 // ParseDefault is [Default] for a type, the enum its values are named by when it
-// is one, and what the option said.
+// is one, or nil, and what the option said.
 func ParseDefault(t ormpb.Type, enum protoreflect.EnumDescriptor, v string) (string, bool, error) {
 	switch t {
 	case ormpb.Type_TYPE_STRING:
@@ -100,10 +100,13 @@ func ParseDefault(t ormpb.Type, enum protoreflect.EnumDescriptor, v string) (str
 		if n, err := strconv.ParseInt(v, 10, 32); err == nil {
 			return strconv.FormatInt(n, 10), true, nil
 		}
-		if enum != nil {
-			if e := enum.Values().ByName(protoreflect.Name(v)); e != nil {
-				return strconv.FormatInt(int64(e.Number()), 10), true, nil
-			}
+		if enum == nil {
+			// The type is what the option says, and the field is what it is
+			// declared as: an `int32` may say it is an enum, and has none.
+			return "", false, fmt.Errorf("default %q: the field says `type: TYPE_ENUM` and is not declared as an enum, so there are no names to read it by", v)
+		}
+		if e := enum.Values().ByName(protoreflect.Name(v)); e != nil {
+			return strconv.FormatInt(int64(e.Number()), 10), true, nil
 		}
 
 		return "", false, fmt.Errorf("default %q: no value of the enum is called that", v)
