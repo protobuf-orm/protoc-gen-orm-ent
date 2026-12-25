@@ -31,6 +31,19 @@ const EdgeFieldSuffix = "_id"
 func EdgeField(edge string) string   { return edge + EdgeFieldSuffix }
 func EdgeFieldGo(edge string) string { return Name(EdgeField(edge)).Ent() }
 
+// EntBuilder is what ent calls a type it builds for the entity `e`, `Create`
+// or `Query`: ent's name for it and `kind`, `UserGroupCreate` for a
+// `User_Group`.
+//
+// ent drops the underscore from those. It keeps it in everything else this
+// generator writes: the entity's type, its predicate, its field of the client
+// and what a mutation answers as its type are `User_Group`, and its package is
+// `user_group`, each the name it has in the schema, which is the entity's own.
+// So those are written from the entity's name and a builder is written from
+// this. Written from the entity's name too, `ent.User_GroupCreate`, it was
+// undefined in the generated server.
+func EntBuilder(e graph.Entity, kind string) string { return Name(e.Name()).Ent() + kind }
+
 // TableOf is the table an entity's rows are in: its name, lower case.
 func TableOf(e graph.Entity) string { return strings.ToLower(e.Name()) }
 

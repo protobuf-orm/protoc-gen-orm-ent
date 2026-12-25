@@ -526,6 +526,19 @@ and every generated file imports that package as `ent<Entity>`
 (`entRecord "…/ent/record"`), so an entity called `Record`, `Request` or `Doc`
 is neither a second declaration of a helper nor shadowed by a local.
 
+**An entity's name may have an underscore**, where Go keeps it: `User_Group`,
+and not `User_group`, which protobuf-orm refuses since Go names it `UserGroup`.
+ent's type is `User_Group`, its package `user_group`, and its builders
+`UserGroupCreate` and the like. ent also names a file after the entity, so a
+name is refused that ent's output would not compile with: one that ends as a
+file Go does not build everywhere (`User_Test`, `Build_Windows`), and one of two
+that meet, in a builder's name (`User_Group` and `UserGroup`) or in a builder's
+file (`User` and `User_Create`):
+
+```
+app.UserGroup: ent leaves the underscores out of what it calls an entity's builders, and those of app.User_Group and of this one are both UserGroupCreate; name one of the two otherwise
+```
+
 An entity named after a field or a method of the generated `Store` or
 `Server` -- `Db`, `Rec`, `Scope`, `Mint`, `Now`, `Store`, `WithDriver` -- is
 refused, naming the member (an unexported one, `now`, is refused by

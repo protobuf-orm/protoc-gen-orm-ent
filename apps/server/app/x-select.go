@@ -9,7 +9,7 @@ func (w *fileWork) xSelectKey() {
 
 	x := func(name string) string { return w.entOf(w.Entity, name) }
 	w.P("func select", name_x, "Key(",
-		/* */ "q *", w.ent.Ident(name_x+"Query"),
+		/* */ "q *", w.ent.Ident(work.EntBuilder(w.Entity, "Query")),
 		") {")
 	w.P("	q.Select(", x("Field"+work.EntName(w.Entity.Key()).Ent()), ")")
 	w.P("}")
@@ -92,7 +92,7 @@ func (w *fileWork) xSelect() {
 	w.P("func ", name_x, "Select(",
 		/* */ "ctx ", work.IdentContext, ", ",
 		/* */ "scope Scope, ",
-		/* */ "q *", w.ent.Ident(name_x+"Query"), ", ",
+		/* */ "q *", w.ent.Ident(work.EntBuilder(w.Entity, "Query")), ", ",
 		/* */ "m *", w.Src.GoImportPath.Ident(name_x+"Select"),
 		") error {")
 	fs := w.Root.Fields
@@ -109,7 +109,7 @@ func (w *fileWork) xSelect() {
 		w.P("		if err != nil {")
 		w.P("			return err")
 		w.P("		}")
-		w.P("		q.With", name_p, "(func(q *", w.ent.Ident(name_y+"Query"), ") {")
+		w.P("		q.With", name_p, "(func(q *", w.ent.Ident(work.EntBuilder(p.Target(), "Query")), ") {")
 		w.P("			if p != nil {")
 		w.P("				q.Where(p)")
 		w.P("			}")
@@ -146,7 +146,7 @@ func (w *fileWork) xSelectInit() {
 	w.P("func ", name_x, "SelectInit(",
 		/* */ "ctx ", work.IdentContext, ", ",
 		/* */ "scope Scope, ",
-		/* */ "q *", w.ent.Ident(name_x+"Query"), ", ",
+		/* */ "q *", w.ent.Ident(work.EntBuilder(w.Entity, "Query")), ", ",
 		/* */ "m *", w.Src.GoImportPath.Ident(name_x+"Select"),
 		") error {")
 	w.P("	if m != nil {")
@@ -163,7 +163,7 @@ func (w *fileWork) xSelectInit() {
 		w.P("		if err != nil {")
 		w.P("			return err")
 		w.P("		}")
-		w.P("		q.With", name_p, "(func(q *", w.ent.Ident(name_y+"Query"), ") {")
+		w.P("		q.With", name_p, "(func(q *", w.ent.Ident(work.EntBuilder(p.Target(), "Query")), ") {")
 		w.P("			select", name_y, "Key(q)")
 		w.P("			if p != nil {")
 		w.P("				q.Where(p)")

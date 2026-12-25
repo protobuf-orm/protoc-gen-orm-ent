@@ -37,7 +37,7 @@ func (w *fileWork) xAddCreate() {
 	w.P("func (st ", name, "ServiceServer) create(",
 		/* */ "ctx ", work.PkgContext.Ident("Context"), ",",
 		/* */ "req *", w.Src.GoImportPath.Ident(name+"AddRequest"),
-		") (*", w.ent.Ident(name+"Create"), ", []func(v *", w.Ident, "), error) {")
+		") (*", w.ent.Ident(work.EntBuilder(w.Entity, "Create")), ", []func(v *", w.Ident, "), error) {")
 
 	edges := slices.Collect(w.Entity.Edges())
 	if len(edges) > 0 {

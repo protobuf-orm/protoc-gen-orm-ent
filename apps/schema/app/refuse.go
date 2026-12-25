@@ -27,8 +27,13 @@ import (
 //     see refuseEdges.
 //   - The list side of an edge to its own kind named as another prop: see
 //     refuseInverseNames.
+//   - An entity whose name ent writes to a file Go does not build, or that
+//     another entity's builders have: see refuseEntNames.
 func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 	errs := []error{}
+	// The entities already asked about, in the order they are declared: what
+	// two entities meet in is said of the second, naming the first.
+	seen := []graph.Entity{}
 	for _, f := range p.Files {
 		for _, m := range f.Messages {
 			e, ok := g.Entities[m.Desc.FullName()]
@@ -36,6 +41,7 @@ func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 				continue
 			}
 			errs = append(errs,
+				refuseEntNames(seen, e),
 				refuseInverseNames(e),
 				refuseEdgeKeys(e),
 				refuseEntKey(e),
@@ -44,6 +50,7 @@ func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 				refuseTypes(e),
 				refuseEdges(e),
 			)
+			seen = append(seen, e)
 		}
 	}
 	return errors.Join(errs...)

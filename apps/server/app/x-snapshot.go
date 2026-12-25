@@ -19,7 +19,7 @@ func (w *fileWork) xSnapshots() {
 			continue
 		}
 		target := edge.Target()
-		w.P("q.With", work.Name(edge.Name()).Ent(), "(func(q *", w.ent.Ident(target.Name()+"Query"), "){q.Select(", w.entOf(target, "FieldId"), ")})")
+		w.P("q.With", work.Name(edge.Name()).Ent(), "(func(q *", w.ent.Ident(work.EntBuilder(target, "Query")), "){q.Select(", w.entOf(target, "FieldId"), ")})")
 	}
 	w.P("	q.Modify(func(q *", work.PkgEntSQLBuilder.Ident("Selector"), ") {")
 	w.P("		if lock && s.Db.Dialect() != ", work.PkgEntDialect.Ident("SQLite"), " { q.ForUpdate() }")
