@@ -8,6 +8,7 @@ import (
 	entsql "github.com/protobuf-orm/ent/dialect/entsql"
 	schema "github.com/protobuf-orm/ent/schema"
 	field "github.com/protobuf-orm/ent/schema/field"
+	apptest "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
 	entpb "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -26,6 +27,26 @@ func (ListField) Fields() []ent.Field {
 		field.Json("blobs", [][]byte{}).
 			Optional(),
 		field.Json("times", []*timestamppb.Timestamp{}).ValueScanner(entpb.ListValueScanner[*timestamppb.Timestamp]{}).
+			Optional(),
+		field.Json("strings_with_default", []string{}).
+			Optional(),
+		field.Json("i32s_with_default", []int32{}).
+			Optional(),
+		field.Json("u64s_with_default", []uint64{}).
+			Optional(),
+		field.Json("f64s_with_default", []float64{}).
+			Optional(),
+		field.Json("bools_with_default", []bool{}).
+			Optional(),
+		field.Json("levels_with_default", []apptest.Level{}).
+			Optional(),
+		field.Json("blobs_with_default", [][]byte{}).
+			Optional(),
+		field.Json("subjects_with_default", [][]byte{}).
+			Optional(),
+		field.Json("times_with_default", []*timestamppb.Timestamp{}).ValueScanner(entpb.ListValueScanner[*timestamppb.Timestamp]{}).
+			Optional(),
+		field.Json("helds_with_default", []*apptest.Held{}).ValueScanner(entpb.ListValueScanner[*apptest.Held]{}).
 			Optional(),
 	}
 }

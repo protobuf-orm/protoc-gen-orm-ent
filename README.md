@@ -448,12 +448,20 @@ Constraints map to ent modifiers: key → `.Unique().Immutable()`, `unique` →
 | enum                        | the name of a value, its number, or empty for 0      | the value    | `.Default(value)` |
 | bytes                       | empty                                                | `[]byte{}`   | none              |
 | uuid key, time, message     | empty                                                | minted, now, nil | none          |
+| repeated, of any of these   | empty                                                | the empty list | none            |
 
 A value is the column's as well as the server's so that a row which predates
 the column holds it. A default makes a field optional and optional is nullable
 in ent, so without it a column added to a table with rows left them NULL -- the
 zero value read back into Go, and nothing like it in SQL. Bytes are server-only
 because ent writes a `[]byte` default into the DDL as `[]`.
+
+A repeated field defaults to the empty list and to nothing else, whatever its
+elements are: `default` is not the default of an element, and `default: "a"` on
+a `repeated string` is refused. An `Add` that leaves the list out stores `[]`
+where one of a list without a default stores NULL; both read back as an empty
+list. A list of messages kept as JSON is stored as JSON `null` instead. The
+column is given no default, so a row that predates it holds NULL.
 
 Anything else is refused at generation rather than read as the zero value: a
 default that is not honoured is a value somebody chose and nothing kept.
