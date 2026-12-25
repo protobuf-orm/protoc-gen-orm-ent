@@ -56,9 +56,17 @@ func TableOf(e graph.Entity) string { return strings.ToLower(e.Name()) }
 // one key, `user_group_slug` of `User_Group` and of `User`, and are refused.
 func IndexKey(e graph.Entity, index string) string { return TableOf(e) + "_" + index }
 
-// MaxIndexKey is the longest [IndexKey] there may be. PostgreSQL keeps the first
-// 63 bytes of a name and drops the rest without a word, so two keys longer than
-// that which begin alike are one index to it.
+// MaxIndexKey is the longest [IndexKey] an index the schema names may have: the
+// 63 bytes PostgreSQL keeps of a name.
+//
+// It is so that the name stays the one that was declared, and not so that two
+// stay apart. ent's migration never hands a database a longer name: it writes
+// the beginning of it and a digest of the whole (Atlas.symbol, in the fork), so
+// PostgreSQL has nothing to drop, and two long names that begin alike are two
+// indexes. But an index is declared a name to be found by it -- by whoever reads
+// the catalogue, or renames it by hand -- and it would be stored under one that
+// is written nowhere. So an index that declares none is not asked: its name is
+// ent's to make up, and to shorten.
 const MaxIndexKey = 63
 
 // EntKey is what ent calls the key of every entity, whatever the schema calls
