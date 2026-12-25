@@ -109,3 +109,76 @@ func TestTwoIndexesOfTwoEntitiesStoredAsOneNameAreRefused(t *testing.T) {
 		})
 	}
 }
+
+// Two entities whose rows would be in one table are refused, naming both: two
+// names that differ in case alone, and one name in two proto packages. Their
+// indexes and foreign keys, named after the table, would share names as well
+// and are not said beside it.
+func TestTwoEntitiesOfOneTableAreRefused(t *testing.T) {
+	refused := func(t *testing.T, req *pluginpb.CodeGeneratorRequest, want string) {
+		t.Helper()
+		p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := handler().Run(p); err == nil || err.Error() != want {
+			t.Errorf("got  %v\nwant %q", err, want)
+		}
+		if n := len(p.Response().GetFile()); n != 0 {
+			t.Errorf("%d files were written", n)
+		}
+	}
+
+	t.Run("names that differ in case", func(t *testing.T) {
+		req := schemaRequest(map[string][]string{"x.proto": {"UserID", "UserId"}})
+		indexed(req, 0, "slug")
+		indexed(req, 1, "slug")
+		refused(t, req, "t.UserId: the rows of t.UserID and of this one are both in the table \"userid\", which is an entity's name in lower case; name one of the two otherwise")
+	})
+	t.Run("one name in two packages", func(t *testing.T) {
+		req := schemaRequest(map[string][]string{"a.proto": {"User"}, "b.proto": {"User"}})
+		req.ProtoFile[1].Package = proto.String("u")
+		req.ProtoFile[1].Options.GoPackage = proto.String("example.com/u")
+		refused(t, req, "u.User: the rows of t.User and of this one are both in the table \"user\", which is an entity's name in lower case; name one of the two otherwise")
+	})
+}
+
+// Two edges whose foreign keys ent would call the same are refused, naming
+// both: an edge to its own kind, whose key this plugin names, and one ent names.
+func TestTwoForeignKeysOfOneNameAreRefused(t *testing.T) {
+	for _, c := range []struct {
+		edge string
+		want string
+	}{
+		{"x_y", "t.User_User.y: the foreign keys of t.User.x_y and of this edge are both called \"user_user_x_y\", after their tables and the edge; name one of the two edges otherwise"},
+		{"x_z", ""},
+	} {
+		t.Run(c.edge, func(t *testing.T) {
+			req := schemaRequest(map[string][]string{"x.proto": {"User", "User_User", "X"}})
+			for i, v := range []struct{ name, target string }{{c.edge, "User"}, {"y", "X"}} {
+				edge := &d.FieldOptions{}
+				proto.SetExtension(edge, ormpb.E_Edge, ormpb.EdgeOptions_builder{Nullable: proto.Bool(true)}.Build())
+				m := req.ProtoFile[0].MessageType[i]
+				m.Field = append(m.Field, &d.FieldDescriptorProto{
+					Name: proto.String(v.name), Number: proto.Int32(2),
+					Type: d.FieldDescriptorProto_TYPE_MESSAGE.Enum(), TypeName: proto.String(".t." + v.target), Options: edge,
+				})
+			}
+			p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(req)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			err = handler().Run(p)
+			if c.want == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+				return
+			}
+			if err == nil || err.Error() != c.want {
+				t.Errorf("got  %v\nwant %q", err, c.want)
+			}
+		})
+	}
+}

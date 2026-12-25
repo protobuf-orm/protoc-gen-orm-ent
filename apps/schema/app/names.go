@@ -71,6 +71,22 @@ func refuseEntNames(seen []graph.Entity, e graph.Entity) error {
 	return errors.Join(errs...)
 }
 
+// sharedTable refuses an entity whose table is that of one of `seen`, naming
+// both, or answers nil. A table is called after its entity in lower case, so
+// `UserID` and `UserId` have one, and so do messages of one name in two proto
+// packages. ent refuses the first by the table's name alone, and the second
+// was Go's to say, of the ent schema: `User redeclared in this block`.
+func sharedTable(seen []graph.Entity, e graph.Entity) error {
+	for _, v := range seen {
+		if work.TableOf(v) == work.TableOf(e) {
+			return fmt.Errorf(
+				"%s: the rows of %s and of this one are both in the table %q, which is an entity's name in lower case; name one of the two otherwise",
+				e.FullName(), v.FullName(), work.TableOf(e))
+		}
+	}
+	return nil
+}
+
 // builtEverywhere reports whether Go builds a file called `name` whatever the
 // platform. It is asked of go/build, for a platform that is none, rather than
 // of a list of platforms here, which would go stale. Refused on every machine

@@ -541,6 +541,16 @@ file (`User` and `User_Create`):
 app.UserGroup: ent leaves the underscores out of what it calls an entity's builders, and those of app.User_Group and of this one are both UserGroupCreate; name one of the two otherwise
 ```
 
+**No two entities share a table, and no two edges a foreign key's name.** A table
+is called after its entity in lower case, so `UserID` and `UserId` are refused,
+and so are messages of one name in two proto packages. A foreign key is called
+`<table>_<table it refers to>_<edge>`, which two edges can meet in when a name
+has an underscore, and are then refused too:
+
+```
+app.UserId: the rows of app.UserID and of this one are both in the table "userid", which is an entity's name in lower case; name one of the two otherwise
+```
+
 An entity named after a field or a method of the generated `Store` or
 `Server` -- `Db`, `Rec`, `Scope`, `Mint`, `Now`, `Store`, `WithDriver` -- is
 refused, naming the member (an unexported one, `now`, is refused by

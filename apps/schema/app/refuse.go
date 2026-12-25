@@ -29,12 +29,15 @@ import (
 //     refuseInverseNames.
 //   - An entity whose name ent writes to a file Go does not build, or that
 //     another entity's builders have: see refuseEntNames.
+//   - Two entities of one table: see sharedTable.
+//   - Two foreign keys of one name: see refuseSymbols.
 func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 	errs := []error{}
 	// The entities already asked about, in the order they are declared: what
 	// two entities meet in is said of the second, naming the first.
 	seen := []graph.Entity{}
 	keys := indexKeys{}
+	symbols := fkSymbols{}
 	for _, f := range p.Files {
 		for _, m := range f.Messages {
 			e, ok := g.Entities[m.Desc.FullName()]
@@ -46,7 +49,15 @@ func Refuse(p *protogen.Plugin, g *graph.Graph) error {
 				refuseInverseNames(e),
 				refuseEdgeKeys(e),
 				refuseEntKey(e),
-				refuseIndexKeys(keys, e),
+			)
+			// Not both: every index and foreign key is named after its table, so
+			// two entities of one table would be told of each that they share.
+			if err := sharedTable(seen, e); err != nil {
+				errs = append(errs, err)
+			} else {
+				errs = append(errs, refuseIndexKeys(keys, e), refuseSymbols(symbols, e))
+			}
+			errs = append(errs,
 				refuseDefaults(e),
 				refuseTypes(e),
 				refuseEdges(e),
