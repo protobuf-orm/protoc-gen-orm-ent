@@ -1,6 +1,7 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
@@ -180,5 +181,28 @@ func TestTwoForeignKeysOfOneNameAreRefused(t *testing.T) {
 				t.Errorf("got  %v\nwant %q", err, c.want)
 			}
 		})
+	}
+}
+
+// A field of a type this generator does not list is refused, naming the field
+// and the type: a value protobuf-orm gives its enum later, which is a number
+// here. It was written as a builder of no name, `field.("level")`.
+func TestAFieldOfATypeNotListedIsRefused(t *testing.T) {
+	req := schemaRequest(map[string][]string{"x.proto": {"Dial"}})
+	typed := &d.FieldOptions{}
+	proto.SetExtension(typed, ormpb.E_Field, ormpb.FieldOptions_builder{Type: ormpb.Type(99).Enum()}.Build())
+	m := req.ProtoFile[0].MessageType[0]
+	m.Field = append(m.Field, &d.FieldDescriptorProto{
+		Name: proto.String("level"), Number: proto.Int32(2), Type: d.FieldDescriptorProto_TYPE_INT32.Enum(), Options: typed,
+	})
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	err = handler().Run(p)
+	want := "t.Dial.level: type 99 is none protoc-gen-orm-ent writes a column of; say another, or leave `type` out for the one the field has"
+	if err == nil || !strings.HasSuffix(err.Error(), want) {
+		t.Errorf("got  %v\nwant %q", err, want)
 	}
 }
