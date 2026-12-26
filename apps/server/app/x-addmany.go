@@ -90,7 +90,7 @@ func (w *fileWork) xAddMany() {
 	w.xJoin("true")
 
 	w.P("	images := s.images( ", w.Src.GoImportPath.Ident(name+"Service_AddMany_FullMethodName"), ").Value")
-	w.P("	qs := make([]*", w.ent.Ident(name+"Create"), ", len(items))")
+	w.P("	qs := make([]*", w.ent.Ident(work.EntBuilder(w.Entity, "Create")), ", len(items))")
 	w.P("	dss := make([][]func(v *", w.Ident, "), len(items))")
 	w.P("	stored := make([]*", w.ent.Ident(name), ", len(items))")
 	w.P("	for i, item := range items {")

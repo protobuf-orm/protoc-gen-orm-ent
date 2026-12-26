@@ -488,8 +488,10 @@ the table -- where a name made of the columns, which ent gives an index it is
 not told one for, is a new index beside the old one, and a migration drops no
 index. An index that declares no name keeps ent's, `<table>_<column>_<column>`,
 and so does a unique field an entity that erases softly promotes to a partial
-index. Two indexes of one entity stored as one name are refused, and so is a
-declared name longer than PostgreSQL keeps (63 bytes, with the table's).
+index. Two indexes stored as one name are refused, and so is a declared name
+longer than PostgreSQL keeps (63 bytes, with the table's). The two may be of two
+entities, since a database keeps the index names of every table in one place:
+`slug` on `User_Group` and `group_slug` on `User` are both `user_group_slug`.
 
 A unique index names a row in the entity's reference, `<Entity>Ref`, and
 `<Entity>Pick` reads it -- unless it is `hidden`: then it is a unique index of
@@ -533,6 +535,29 @@ an entity's predicates and columns in a package named after it in lower case,
 and every generated file imports that package as `ent<Entity>`
 (`entRecord "…/ent/record"`), so an entity called `Record`, `Request` or `Doc`
 is neither a second declaration of a helper nor shadowed by a local.
+
+**An entity's name may have an underscore**, where Go keeps it: `User_Group`,
+and not `User_group`, which protobuf-orm refuses since Go names it `UserGroup`.
+ent's type is `User_Group`, its package `user_group`, and its builders
+`UserGroupCreate` and the like. ent also names a file after the entity, so a
+name is refused that ent's output would not compile with: one that ends as a
+file Go does not build everywhere (`User_Test`, `Build_Windows`), and one of two
+that meet, in a builder's name (`User_Group` and `UserGroup`) or in a builder's
+file (`User` and `User_Create`):
+
+```
+app.UserGroup: ent leaves the underscores out of what it calls an entity's builders, and those of app.User_Group and of this one are both UserGroupCreate; name one of the two otherwise
+```
+
+**No two entities share a table, and no two edges a foreign key's name.** A table
+is called after its entity in lower case, so `UserID` and `UserId` are refused,
+and so are messages of one name in two proto packages. A foreign key is called
+`<table>_<table it refers to>_<edge>`, which two edges can meet in when a name
+has an underscore, and are then refused too:
+
+```
+app.UserId: the rows of app.UserID and of this one are both in the table "userid", which is an entity's name in lower case; name one of the two otherwise
+```
 
 An entity named after a field or a method of the generated `Store` or
 `Server` -- `Db`, `Rec`, `Scope`, `Mint`, `Now`, `Store`, `WithDriver` -- is

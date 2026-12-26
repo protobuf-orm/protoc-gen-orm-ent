@@ -131,8 +131,19 @@ func indexNames(v graph.Index, field func(graph.Field) string) []string {
 	return names
 }
 
-// refuseIndexKeys refuses, every one by name, two indexes of `e` stored as one
-// name, and a declared name longer than PostgreSQL keeps.
+// indexKeys is what every index of the entities asked about so far is stored
+// as, and which index that is.
+type indexKeys map[string]storedIndex
+
+type storedIndex struct {
+	of graph.Entity
+	// What to call it: `index "slug"`, `the unique field slug`.
+	what string
+}
+
+// refuseIndexKeys refuses, every one by name, an index of `e` stored under the
+// name of another index of `e` or of an entity in `keys`, and a declared name
+// longer than PostgreSQL keeps. The indexes of `e` are added to `keys`.
 //
 // What every index of the entity is stored as is asked so that two called
 // the same are refused here rather than by the database, which refuses the
@@ -141,12 +152,22 @@ func indexNames(v graph.Index, field func(graph.Field) string) []string {
 // and the unique fields promoted to partial indexes (promotedUniques) --
 // since a declared `slug` and a unique field `slug` would both be
 // `<table>_slug`.
-func refuseIndexKeys(e graph.Entity) error {
+//
+// And it is asked over every entity at once, since a database keeps index names
+// in one place for every table. The table a name begins with does not keep two
+// entities apart by itself: `User_Group` with an index `slug` and `User` with an
+// index `group_slug` are both `user_group_slug`. ent does not look across tables
+// for it either, so the first migration was where it was found. Another
+// separator would tell them apart, and would rename every index there is.
+//
+// The entities are one database's: a run writes one store, over one client.
+func refuseIndexKeys(keys indexKeys, e graph.Entity) error {
 	errs := []error{}
 
-	keys := map[string]string{}
 	for _, f := range promotedUniques(e) {
-		keys[work.IndexKey(e, f.Name())] = "the unique field " + f.Name()
+		if err := keys.add(work.IndexKey(e, f.Name()), storedIndex{e, "the unique field " + f.Name()}); err != nil {
+			errs = append(errs, err)
+		}
 	}
 	for v := range e.Indexes() {
 		names := indexColumns(v)
@@ -160,13 +181,10 @@ func refuseIndexKeys(e graph.Entity) error {
 			name, what = strings.Join(names, "_"), "an index of no name"
 		}
 		key := work.IndexKey(e, name)
-		if was, ok := keys[key]; ok {
-			errs = append(errs, fmt.Errorf(
-				"%s: %s and %s are both stored as %q, and a database holds one index of a name; name the index otherwise",
-				e.FullName(), was, what, key))
+		if err := keys.add(key, storedIndex{e, what}); err != nil {
+			errs = append(errs, err)
 			continue
 		}
-		keys[key] = what
 		if v.Name() != "" && len(key) > work.MaxIndexKey {
 			errs = append(errs, fmt.Errorf(
 				"%s: %s is stored as %q, which is %d bytes, and PostgreSQL keeps the first %d of a name, so two that begin alike would be one; give the index a shorter name",
@@ -175,4 +193,21 @@ func refuseIndexKeys(e graph.Entity) error {
 	}
 
 	return errors.Join(errs...)
+}
+
+// add records that `v` is stored as `key`, or answers what is already.
+func (keys indexKeys) add(key string, v storedIndex) error {
+	was, ok := keys[key]
+	if !ok {
+		keys[key] = v
+		return nil
+	}
+	if was.of == v.of {
+		return fmt.Errorf(
+			"%s: %s and %s are both stored as %q, and a database holds one index of a name; name the index otherwise",
+			v.of.FullName(), was.what, v.what, key)
+	}
+	return fmt.Errorf(
+		"%s: %s of %s and %s of this one are both stored as %q, and a database holds one index of a name, whatever its table; name one of the two otherwise",
+		v.of.FullName(), was.what, was.of.FullName(), v.what, key)
 }

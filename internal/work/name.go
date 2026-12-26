@@ -31,6 +31,19 @@ const EdgeFieldSuffix = "_id"
 func EdgeField(edge string) string   { return edge + EdgeFieldSuffix }
 func EdgeFieldGo(edge string) string { return Name(EdgeField(edge)).Ent() }
 
+// EntBuilder is what ent calls a type it builds for the entity `e`, `Create`
+// or `Query`: ent's name for it and `kind`, `UserGroupCreate` for a
+// `User_Group`.
+//
+// ent drops the underscore from those. It keeps it in everything else this
+// generator writes: the entity's type, its predicate, its field of the client
+// and what a mutation answers as its type are `User_Group`, and its package is
+// `user_group`, each the name it has in the schema, which is the entity's own.
+// So those are written from the entity's name and a builder is written from
+// this. Written from the entity's name too, `ent.User_GroupCreate`, it was
+// undefined in the generated server.
+func EntBuilder(e graph.Entity, kind string) string { return Name(e.Name()).Ent() + kind }
+
 // TableOf is the table an entity's rows are in: its name, lower case.
 func TableOf(e graph.Entity) string { return strings.ToLower(e.Name()) }
 
@@ -39,12 +52,21 @@ func TableOf(e graph.Entity) string { return strings.ToLower(e.Name()) }
 //
 // The table because a database keeps index names in one place for every table
 // -- a PostgreSQL schema, a SQLite database -- so `page` alone would be one
-// index for every entity that has one.
+// index for every entity that has one. With it, two entities may still meet in
+// one key, `user_group_slug` of `User_Group` and of `User`, and are refused.
 func IndexKey(e graph.Entity, index string) string { return TableOf(e) + "_" + index }
 
-// MaxIndexKey is the longest [IndexKey] there may be. PostgreSQL keeps the first
-// 63 bytes of a name and drops the rest without a word, so two keys longer than
-// that which begin alike are one index to it.
+// MaxIndexKey is the longest [IndexKey] an index the schema names may have: the
+// 63 bytes PostgreSQL keeps of a name.
+//
+// It is so that the name stays the one that was declared, and not so that two
+// stay apart. ent's migration never hands a database a longer name: it writes
+// the beginning of it and a digest of the whole (Atlas.symbol, in the fork), so
+// PostgreSQL has nothing to drop, and two long names that begin alike are two
+// indexes. But an index is declared a name to be found by it -- by whoever reads
+// the catalogue, or renames it by hand -- and it would be stored under one that
+// is written nowhere. So an index that declares none is not asked: its name is
+// ent's to make up, and to shorten.
 const MaxIndexKey = 63
 
 // EntKey is what ent calls the key of every entity, whatever the schema calls

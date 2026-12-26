@@ -9,6 +9,7 @@ go 1.27.0
 
 require (
 	github.com/lesomnus/protobuf-patch v0.0.0-20260803175157-e1b7a0c2804f
+	github.com/lib/pq v1.12.3
 	github.com/mattn/go-sqlite3 v1.14.32
 	github.com/protobuf-orm/ent v0.0.0-20261202134933-244a34167346
 	github.com/protobuf-orm/protobuf-orm v0.0.0-20261202191731-2dc3819c8430

@@ -125,6 +125,45 @@ func selfSymbol(e graph.Entity, edge string) string {
 	return t + "_" + t + "_" + edge
 }
 
+// fkSymbols is the edge of the entities asked about so far that each foreign
+// key is named after.
+type fkSymbols map[string]graph.Edge
+
+// refuseSymbols refuses, naming both, an edge of `e` whose foreign key has the
+// name of another's among `symbols`, and adds the keys of `e` to them.
+//
+// ent names a key after its table, the table it refers to and the edge
+// ([selfSymbol] says where), and an underscore in any of the three may move one
+// name into the next: `x_y`, an edge of `User` to its own kind, and `y`, one of
+// `User_User` to an `X`, are both `user_user_x_y`. ent refuses the two as well,
+// by their tables; this says which edges.
+func refuseSymbols(symbols fkSymbols, e graph.Entity) error {
+	errs := []error{}
+	for p := range e.Edges() {
+		// A list edge holds no key, and is refused by the handler. An edge
+		// with an inverse is written `From` that one, and the key is named
+		// after the edge written `To`.
+		if p.IsList() || p.Inverse() != nil {
+			continue
+		}
+		owner, ref := work.TableOf(e), work.TableOf(p.Target())
+		if rev := p.Reverse(); rev != nil && !rev.IsList() {
+			// A one-to-one: the key is in the table of the side written `From`.
+			owner, ref = ref, owner
+		}
+		symbol := owner + "_" + ref + "_" + p.Name()
+		was, ok := symbols[symbol]
+		if !ok {
+			symbols[symbol] = p
+			continue
+		}
+		errs = append(errs, fmt.Errorf(
+			"%s: the foreign keys of %s and of this edge are both called %q, after their tables and the edge; name one of the two edges otherwise",
+			p.FullName(), was.FullName(), symbol))
+	}
+	return errors.Join(errs...)
+}
+
 // refuseInverseNames refuses an entity that already has a field or an edge of
 // the name [inverseName] gives the list side of one of its edges: ent would
 // refuse the schema, or the name would mean two things.

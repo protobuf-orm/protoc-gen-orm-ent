@@ -148,8 +148,15 @@ func fieldBuilder(w *work.FileWork, p graph.Field) (string, string, string) {
 			id = "Uuid"
 		case ormpb.Type_TYPE_TIME:
 			id = "Time"
-			// case ormpb.Type_TYPE_JSON:
-			// 	builder = "JSON"
+		case ormpb.Type_TYPE_JSON:
+			// Written above, with the type it holds.
+		default:
+			// Left to fall through, a type protobuf-orm adds would be written
+			// as `field.("name")`, a schema that does not parse and says nothing
+			// of which type it was.
+			panic(work.Refused(
+				"%s: type %s is none protoc-gen-orm-ent writes a column of; say another, or leave `type` out for the one the field has",
+				p.FullName(), t))
 		}
 	}
 

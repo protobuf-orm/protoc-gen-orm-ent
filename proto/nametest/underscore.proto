@@ -1,0 +1,113 @@
+edition = "2023";
+
+package nametest;
+
+import "google/protobuf/timestamp.proto";
+import "orm.proto";
+
+option features.field_presence = IMPLICIT;
+option go_package = "github.com/protobuf-orm/protoc-gen-orm-ent/internal/nametest";
+
+// Names with an underscore, which a message may have wherever what follows it
+// is not a lower-case letter, since Go then calls the message the same. ent
+// keeps the underscore in the entity's type, its package and its field of the
+// client, and drops it from the names of its builders: a `User_Group` is made
+// by a `UserGroupCreate` and found by a `UserGroupQuery`.
+
+// User_Group has every verb, so that every builder ent has for it is named by
+// the server; an edge to its own kind, which is loaded through its own query;
+// and a version and an erasure, whose writes read the row first.
+message User_Group {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  string slug = 2;
+  string name = 3 [(orm.field) = {default: ""}];
+  User_Group parent = 4 [(orm.edge) = {nullable: true}];
+
+  google.protobuf.Timestamp date_erased = 13 [(orm.field) = {erased: {}}];
+  google.protobuf.Timestamp date_updated = 14 [(orm.field) = {
+    version: {}
+  }];
+
+  option (orm.message) = {
+    rpc: {add: {many: {}}, get: {}, patch: {}, apply: {}, erase: {}}
+    indexes: [
+      {
+        name: "slug"
+        refs: [
+          {
+            name: "slug"
+            number: 2
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}
+
+// Group_Seat_2 has two underscores, one before a digit, and is found by its
+// place in a User_Group, so that its Pick goes through that one's.
+message Group_Seat_2 {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  User_Group group = 2 [(orm.edge) = {}];
+  int32 ordinal = 3;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
+    indexes: [
+      {
+        name: "place"
+        refs: [
+          {
+            name: "group"
+            number: 2
+          },
+          {
+            name: "ordinal"
+            number: 3
+          }
+        ]
+        unique: true
+      }
+    ]
+  };
+}
+
+// User has a table whose name begins User_Group's, and an index whose name with
+// the table's, `user_group_alias`, begins as one of User_Group's would. A
+// `group_slug` here would be `user_group_slug`, which is that one's `slug`, and
+// the plugin refuses it.
+message User {
+  bytes id = 1 [(orm.field) = {
+    type: TYPE_UUID
+    key: true
+    default: ""
+  }];
+
+  string group_alias = 2;
+
+  option (orm.message) = {
+    rpc: {add: {}, get: {}}
+    indexes: [
+      {
+        name: "group_alias"
+        refs: [
+          {
+            name: "group_alias"
+            number: 2
+          }
+        ]
+      }
+    ]
+  };
+}
