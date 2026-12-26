@@ -13,5 +13,15 @@ func (e *ListField) Proto() *apptest.ListField {
 	x.SetSubjects(e.Subjects)
 	x.SetBlobs(e.Blobs)
 	x.SetTimes(e.Times)
+	x.SetStringsWithDefault(e.StringsWithDefault)
+	x.SetI32SWithDefault(e.I32sWithDefault)
+	x.SetU64SWithDefault(e.U64sWithDefault)
+	x.SetF64SWithDefault(e.F64sWithDefault)
+	x.SetBoolsWithDefault(e.BoolsWithDefault)
+	x.SetLevelsWithDefault(e.LevelsWithDefault)
+	x.SetBlobsWithDefault(e.BlobsWithDefault)
+	x.SetSubjectsWithDefault(e.SubjectsWithDefault)
+	x.SetTimesWithDefault(e.TimesWithDefault)
+	x.SetHeldsWithDefault(e.HeldsWithDefault)
 	return x
 }

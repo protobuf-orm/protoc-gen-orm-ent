@@ -710,3 +710,71 @@ func TestAnIdBesideAKeyNamedOtherwiseIsRefused(t *testing.T) {
 		t.Errorf("%d files were written", n)
 	}
 }
+
+// defaults runs the plugin over t/x.proto, declaring Note with an int32 `level`
+// or a list of them, whose options are `opts`.
+func defaults(t *testing.T, list bool, opts *ormpb.FieldOptions) (*protogen.Plugin, error) {
+	t.Helper()
+
+	req := schemaRequest(map[string][]string{"x.proto": {"Note"}})
+	level := &d.FieldDescriptorProto{
+		Name: proto.String("level"), Number: proto.Int32(2),
+		Type: d.FieldDescriptorProto_TYPE_INT32.Enum(), Options: &d.FieldOptions{},
+	}
+	if list {
+		level.Label = d.FieldDescriptorProto_LABEL_REPEATED.Enum()
+	}
+	proto.SetExtension(level.Options, ormpb.E_Field, opts)
+	note := req.ProtoFile[0].MessageType[0]
+	note.Field = append(note.Field, level)
+
+	p, err := protogen.Options{DefaultAPILevel: defaultAPILevel}.New(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p, handler().Run(p)
+}
+
+// A list defaults to empty, and a default that says anything else is refused,
+// by name, before anything is written -- a value its elements would read
+// included, which was written as the default of the list and refused by ent's
+// code generation, after the server had been written.
+func TestADefaultOfAListThatIsNotEmptyIsRefused(t *testing.T) {
+	p, err := defaults(t, true, ormpb.FieldOptions_builder{Default: proto.String("7")}.Build())
+	want := "t.Note.level: default \"7\": a list defaults to empty and to nothing else; say a default the field's type reads, or none"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
+	}
+	if n := len(p.Response().GetFile()); n != 0 {
+		t.Errorf("%d files were written", n)
+	}
+
+	if _, err := defaults(t, true, ormpb.FieldOptions_builder{Default: proto.String("")}.Build()); err != nil {
+		t.Errorf("the empty default was refused: %v", err)
+	}
+}
+
+// A field that says TYPE_ENUM and is declared as something else has no names
+// for a default to be read by, and is told that. It was told that no value of
+// the enum is called that, of an enum there is not. A number needs no names,
+// and is not refused.
+func TestADefaultByNameOfAFieldThatIsNoEnumIsRefused(t *testing.T) {
+	opts := func(v string) *ormpb.FieldOptions {
+		return ormpb.FieldOptions_builder{Type: ormpb.Type_TYPE_ENUM.Enum(), Default: proto.String(v)}.Build()
+	}
+
+	p, err := defaults(t, false, opts("LEVEL_HARD"))
+	want := "t.Note.level: default \"LEVEL_HARD\": the field says `type: TYPE_ENUM` and is not declared as an enum, so there are no names to read it by; say a default the field's type reads, or none"
+	if err == nil || err.Error() != want {
+		t.Errorf("got  %v\nwant %q", err, want)
+	}
+	if n := len(p.Response().GetFile()); n != 0 {
+		t.Errorf("%d files were written", n)
+	}
+
+	for _, v := range []string{"", "3"} {
+		if _, err := defaults(t, false, opts(v)); err != nil {
+			t.Errorf("default %q was refused: %v", v, err)
+		}
+	}
+}

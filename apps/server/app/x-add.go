@@ -6,8 +6,10 @@ import (
 	"strconv"
 
 	"github.com/protobuf-orm/protobuf-orm/graph"
+	"github.com/protobuf-orm/protobuf-orm/graph/gogen"
 	"github.com/protobuf-orm/protobuf-orm/ormpb"
 	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/work"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // xAdd emits Add, and AddMany beside it when the entity asked for one, both of
@@ -172,8 +174,26 @@ func (w *fileWork) xAddCreate() {
 					break
 				}
 
-				// And a default that is made rather than written.
 				t := p_.Type()
+
+				// The empty list, asked before the type, which is what the
+				// elements are: by the type alone a list of times was given
+				// `st.now()`.
+				//
+				// Empty and not nil: a nil list is stored as JSON `null`,
+				// which is neither NULL nor a list. An Apply that appends to
+				// it lost the element on SQLite, and on PostgreSQL kept it
+				// after one nobody wrote, `["", "a"]`.
+				//
+				// Not for a list of messages kept as JSON, which is given the
+				// nil below as it always has been: writing it otherwise would
+				// change what the rows of a schema that works today hold.
+				if p_.IsList() && t != ormpb.Type_TYPE_JSON {
+					w.Pf("%s{}", w.goListType(p_))
+					break
+				}
+
+				// And a default that is made rather than written.
 				switch t {
 				case ormpb.Type_TYPE_UUID:
 					w.Pf("%s()", work.PkgUuid.Ident("New"))
@@ -201,6 +221,18 @@ func (w *fileWork) xAddCreate() {
 	w.P("	return q, ds, nil")
 	w.P("}")
 	w.P("")
+}
+
+// goListType is the Go type of a list as the proto holds it, `[][]byte` for a
+// `repeated bytes` whatever its `type` says, which is what the schema keeps it
+// as and so what ent's setter takes: see the schema's fieldBuilder.
+func (w *fileWork) goListType(p graph.Field) string {
+	d := p.Descriptor()
+	t := gogen.GoType(d, ormpb.Type_TYPE_UNSPECIFIED, w.QualifiedGoIdent)
+	if d.Kind() == protoreflect.MessageKind {
+		t = "*" + t
+	}
+	return "[]" + t
 }
 
 // xAddOne emits Add, which writes the row [fileWork.xAddCreate] builds.

@@ -14,7 +14,8 @@ import (
 // Default is the value a field with `(orm.field).default` holds when nobody
 // said otherwise, as the Go literal that writes it -- or false for a field
 // whose default is made each time rather than written down: a uuid key is
-// minted, a time is now, a message is absent.
+// minted, a time is now, a message is absent; and for a list, whose default is
+// the empty one, which the server writes and the column is not given.
 //
 // # One answer, for two places that used to give two
 //
@@ -38,6 +39,13 @@ import (
 // field whose default is made rather than written -- bytes, a key, a time, a
 // message -- since there is nothing for it to have said.
 //
+// A list defaults to empty and to nothing else, whatever its elements are. The
+// type is the elements', so read by it alone the default of a `repeated string`
+// was `""`, a value of an element given to the list: ent refused it for the
+// column, and the server did not compile. Reading a value as the list of that
+// one element was not chosen instead: nothing says so in the schema, and there
+// would be no way to say two.
+//
 // What is refused is refused before anything is written, by [DefaultOf]; this
 // is asked after, where a refusal is this generator's mistake.
 func Default(p graph.Field) (string, bool) {
@@ -56,11 +64,20 @@ func DefaultOf(p graph.Field) (string, bool, error) {
 	}
 
 	opts, _ := proto.GetExtension(p.Descriptor().Options(), ormpb.E_Field).(*ormpb.FieldOptions)
+	if p.IsList() {
+		// Before the type is asked, which is what the elements are.
+		if v := opts.GetDefault(); v != "" {
+			return "", false, fmt.Errorf("default %q: a list defaults to empty and to nothing else", v)
+		}
+
+		return "", false, nil
+	}
+
 	return ParseDefault(p.Type(), p.Descriptor().Enum(), opts.GetDefault())
 }
 
 // ParseDefault is [Default] for a type, the enum its values are named by when it
-// is one, and what the option said.
+// is one, or nil, and what the option said.
 func ParseDefault(t ormpb.Type, enum protoreflect.EnumDescriptor, v string) (string, bool, error) {
 	switch t {
 	case ormpb.Type_TYPE_STRING:
@@ -83,10 +100,13 @@ func ParseDefault(t ormpb.Type, enum protoreflect.EnumDescriptor, v string) (str
 		if n, err := strconv.ParseInt(v, 10, 32); err == nil {
 			return strconv.FormatInt(n, 10), true, nil
 		}
-		if enum != nil {
-			if e := enum.Values().ByName(protoreflect.Name(v)); e != nil {
-				return strconv.FormatInt(int64(e.Number()), 10), true, nil
-			}
+		if enum == nil {
+			// The type is what the option says, and the field is what it is
+			// declared as: an `int32` may say it is an enum, and has none.
+			return "", false, fmt.Errorf("default %q: the field says `type: TYPE_ENUM` and is not declared as an enum, so there are no names to read it by", v)
+		}
+		if e := enum.Values().ByName(protoreflect.Name(v)); e != nil {
+			return strconv.FormatInt(int64(e.Number()), 10), true, nil
 		}
 
 		return "", false, fmt.Errorf("default %q: no value of the enum is called that", v)

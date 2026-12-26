@@ -18,6 +18,7 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 )
 
 import (
@@ -116,6 +117,56 @@ func (st ListFieldServiceServer) create(ctx context.Context, req *apptest.ListFi
 	}
 	if u := req.GetTimes(); len(u) > 0 {
 		q.SetTimes(u)
+	}
+	if u := req.GetStringsWithDefault(); len(u) > 0 {
+		q.SetStringsWithDefault(u)
+	} else {
+		q.SetStringsWithDefault([]string{})
+	}
+	if u := req.GetI32SWithDefault(); len(u) > 0 {
+		q.SetI32sWithDefault(u)
+	} else {
+		q.SetI32sWithDefault([]int32{})
+	}
+	if u := req.GetU64SWithDefault(); len(u) > 0 {
+		q.SetU64sWithDefault(u)
+	} else {
+		q.SetU64sWithDefault([]uint64{})
+	}
+	if u := req.GetF64SWithDefault(); len(u) > 0 {
+		q.SetF64sWithDefault(u)
+	} else {
+		q.SetF64sWithDefault([]float64{})
+	}
+	if u := req.GetBoolsWithDefault(); len(u) > 0 {
+		q.SetBoolsWithDefault(u)
+	} else {
+		q.SetBoolsWithDefault([]bool{})
+	}
+	if u := req.GetLevelsWithDefault(); len(u) > 0 {
+		q.SetLevelsWithDefault(u)
+	} else {
+		q.SetLevelsWithDefault([]apptest.Level{})
+	}
+	if u := req.GetBlobsWithDefault(); len(u) > 0 {
+		q.SetBlobsWithDefault(u)
+	} else {
+		q.SetBlobsWithDefault([][]byte{})
+	}
+	if u := req.GetSubjectsWithDefault(); len(u) > 0 {
+		q.SetSubjectsWithDefault(u)
+	} else {
+		q.SetSubjectsWithDefault([][]byte{})
+	}
+	if u := req.GetTimesWithDefault(); len(u) > 0 {
+		q.SetTimesWithDefault(u)
+	} else {
+		q.SetTimesWithDefault([]*timestamppb.Timestamp{})
+	}
+	if u := req.GetHeldsWithDefault(); len(u) > 0 {
+		q.SetHeldsWithDefault(u)
+	} else {
+		q.SetHeldsWithDefault(nil)
 	}
 	return q, ds, nil
 }
@@ -255,6 +306,36 @@ func ListFieldSelectedFields(m *apptest.ListFieldSelect) []string {
 	if m.GetTimes() {
 		vs = append(vs, entListField.FieldTimes)
 	}
+	if m.GetStringsWithDefault() {
+		vs = append(vs, entListField.FieldStringsWithDefault)
+	}
+	if m.GetI32SWithDefault() {
+		vs = append(vs, entListField.FieldI32sWithDefault)
+	}
+	if m.GetU64SWithDefault() {
+		vs = append(vs, entListField.FieldU64sWithDefault)
+	}
+	if m.GetF64SWithDefault() {
+		vs = append(vs, entListField.FieldF64sWithDefault)
+	}
+	if m.GetBoolsWithDefault() {
+		vs = append(vs, entListField.FieldBoolsWithDefault)
+	}
+	if m.GetLevelsWithDefault() {
+		vs = append(vs, entListField.FieldLevelsWithDefault)
+	}
+	if m.GetBlobsWithDefault() {
+		vs = append(vs, entListField.FieldBlobsWithDefault)
+	}
+	if m.GetSubjectsWithDefault() {
+		vs = append(vs, entListField.FieldSubjectsWithDefault)
+	}
+	if m.GetTimesWithDefault() {
+		vs = append(vs, entListField.FieldTimesWithDefault)
+	}
+	if m.GetHeldsWithDefault() {
+		vs = append(vs, entListField.FieldHeldsWithDefault)
+	}
 
 	return vs
 }
@@ -326,7 +407,7 @@ func ListFieldGetKey(ctx context.Context, db *ent.Client, ref *apptest.ListField
 var listFieldOrmEntity = ormpatch.MustEntityOf(apptest.File_apptest_list_proto, "ListField")
 
 var listFieldPatchColumns = entpatch.Columns{
-	1: entListField.FieldId, 2: entListField.FieldSubjects, 3: entListField.FieldBlobs, 4: entListField.FieldTimes}
+	1: entListField.FieldId, 2: entListField.FieldSubjects, 3: entListField.FieldBlobs, 4: entListField.FieldTimes, 144: entListField.FieldStringsWithDefault, 145: entListField.FieldI32sWithDefault, 146: entListField.FieldU64sWithDefault, 147: entListField.FieldF64sWithDefault, 148: entListField.FieldBoolsWithDefault, 149: entListField.FieldLevelsWithDefault, 150: entListField.FieldBlobsWithDefault, 151: entListField.FieldSubjectsWithDefault, 152: entListField.FieldTimesWithDefault, 153: entListField.FieldHeldsWithDefault}
 
 func (s ListFieldServiceServer) Apply(ctx context.Context, req *apptest.ListFieldApplyRequest) (*apptest.ListField, error) {
 	if s.admission != nil {

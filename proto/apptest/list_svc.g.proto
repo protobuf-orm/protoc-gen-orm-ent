@@ -5,6 +5,7 @@ edition = "2023";
 
 package apptest;
 
+import "apptest/field.proto";
 import "apptest/list.proto";
 import "google/protobuf/timestamp.proto";
 import "orm.proto";
@@ -32,6 +33,18 @@ message ListFieldAddRequest {
 	];
 	repeated bytes blobs = 3;
 	repeated google.protobuf.Timestamp times = 4;
+	repeated string strings_with_default = 144;
+	repeated int32 i32s_with_default = 145;
+	repeated uint64 u64s_with_default = 146;
+	repeated double f64s_with_default = 147;
+	repeated bool bools_with_default = 148;
+	repeated Level levels_with_default = 149;
+	repeated bytes blobs_with_default = 150;
+	repeated bytes subjects_with_default = 151 [
+		(orm.field) = {type: TYPE_UUID}
+	];
+	repeated google.protobuf.Timestamp times_with_default = 152;
+	repeated Held helds_with_default = 153;
 }
 
 message ListFieldRef {
@@ -45,6 +58,16 @@ message ListFieldSelect {
 	bool subjects = 2;
 	bool blobs = 3;
 	bool times = 4;
+	bool strings_with_default = 144;
+	bool i32s_with_default = 145;
+	bool u64s_with_default = 146;
+	bool f64s_with_default = 147;
+	bool bools_with_default = 148;
+	bool levels_with_default = 149;
+	bool blobs_with_default = 150;
+	bool subjects_with_default = 151;
+	bool times_with_default = 152;
+	bool helds_with_default = 153;
 }
 
 message ListFieldGetRequest {
@@ -59,6 +82,18 @@ message ListFieldPatchRequest {
 	];
 	repeated bytes blobs = 6;
 	repeated google.protobuf.Timestamp times = 8;
+	repeated string strings_with_default = 288;
+	repeated int32 i32s_with_default = 290;
+	repeated uint64 u64s_with_default = 292;
+	repeated double f64s_with_default = 294;
+	repeated bool bools_with_default = 296;
+	repeated Level levels_with_default = 298;
+	repeated bytes blobs_with_default = 300;
+	repeated bytes subjects_with_default = 302 [
+		(orm.field) = {type: TYPE_UUID}
+	];
+	repeated google.protobuf.Timestamp times_with_default = 304;
+	repeated Held helds_with_default = 306;
 }
 
 message ListFieldApplyRequest {

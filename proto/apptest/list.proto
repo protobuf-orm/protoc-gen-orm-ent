@@ -2,6 +2,7 @@ edition = "2023";
 
 package apptest;
 
+import "apptest/field.proto";
 import "google/protobuf/timestamp.proto";
 import "orm.proto";
 
@@ -19,6 +20,20 @@ message ListField {
   repeated bytes blobs = 3;
 
   repeated google.protobuf.Timestamp times = 4;
+
+  // Lists with a default, one of each kind of element: the default is the empty
+  // list whatever the elements are, and not the default of an element. See
+  // `x-default_test.go`.
+  repeated string strings_with_default = 0x90 [(orm.field) = {default: ""}];
+  repeated int32 i32s_with_default = 0x91 [(orm.field) = {default: ""}];
+  repeated uint64 u64s_with_default = 0x92 [(orm.field) = {default: ""}];
+  repeated double f64s_with_default = 0x93 [(orm.field) = {default: ""}];
+  repeated bool bools_with_default = 0x94 [(orm.field) = {default: ""}];
+  repeated Level levels_with_default = 0x95 [(orm.field) = {default: ""}];
+  repeated bytes blobs_with_default = 0x96 [(orm.field) = {default: ""}];
+  repeated bytes subjects_with_default = 0x97 [(orm.field) = {type: TYPE_UUID, default: ""}];
+  repeated google.protobuf.Timestamp times_with_default = 0x98 [(orm.field) = {default: ""}];
+  repeated Held helds_with_default = 0x99 [(orm.field) = {default: ""}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, apply: {}, erase: {}}

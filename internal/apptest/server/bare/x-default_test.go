@@ -4,11 +4,15 @@ import (
 	"context"
 	"testing"
 
+	"github.com/lesomnus/protobuf-patch/patch"
 	"github.com/lesomnus/z"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/stretchr/testify/require"
 
 	pb "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest"
+	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent"
+	entlistfield "github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/ent/listfield"
+	"github.com/protobuf-orm/protoc-gen-orm-ent/internal/apptest/server/bare"
 )
 
 // TestADefaultIsWhatTheOptionSays is `(orm.field).default` being read.
@@ -114,4 +118,82 @@ func TestADefaultedColumnComesToATableThatHasRows(t *testing.T) {
 	x.InDelta(0.5, half, 1e-9)
 	x.NotNil(empty, "a row that predates the column holds NULL where the default is the empty string")
 	x.Empty(*empty)
+}
+
+// TestADefaultOfAListIsTheEmptyList is a default on a repeated field: an Add
+// that leaves the list out writes the empty one, whatever its elements are.
+//
+// It was the default of an element. Of a `repeated string` that was `""`, which
+// ent's code generation refused for the column; of bytes, a time or an
+// identifier it was `[]byte{}`, `st.now()` or `uuid.New()`, which did not
+// compile where the server set the list to it.
+func TestADefaultOfAListIsTheEmptyList(t *testing.T) {
+	stores(t, func(t *testing.T, db *ent.Client) {
+		x := require.New(t)
+		ctx := t.Context()
+		s, err := bare.NewServer(db)
+		x.NoError(err)
+
+		v, err := s.ListField().Add(ctx, pb.ListFieldAddRequest_builder{Id: z.Ptr(unique("list"))}.Build())
+		x.NoError(err)
+		t.Cleanup(func() { _, _ = s.ListField().Erase(t.Context(), v.Ref()) })
+
+		// In SQL, where NULL, JSON `null` and `[]` are three things.
+		stored := func(column string) *string {
+			var vs []struct {
+				V *string `sql:"v"`
+			}
+			x.NoError(db.ListField.Query().
+				Where(entlistfield.IdEQ(v.GetId())).
+				Modify(func(s *sql.Selector) {
+					s.Select(sql.As(`CAST("`+column+`" AS TEXT)`, "v"))
+				}).
+				Scan(ctx, &vs))
+			x.Len(vs, 1)
+			return vs[0].V
+		}
+		for _, column := range []string{
+			"strings_with_default",
+			"i32s_with_default",
+			"u64s_with_default",
+			"f64s_with_default",
+			"bools_with_default",
+			"levels_with_default",
+			"blobs_with_default",
+			"subjects_with_default",
+			"times_with_default",
+		} {
+			got := stored(column)
+			x.NotNil(got, "%s is NULL", column)
+			x.Equal("[]", *got, column)
+		}
+		x.Nil(stored("blobs"), "a list with no default was given one")
+
+		get := func() *pb.ListField {
+			got, err := s.ListField().Get(ctx, v.Ref().Pick().WithSelect(func(s *pb.ListFieldSelect) { s.SetAll(true) }))
+			x.NoError(err)
+			return got
+		}
+		for _, got := range []*pb.ListField{v, get()} {
+			x.Empty(got.GetStringsWithDefault())
+			x.Empty(got.GetI32SWithDefault())
+			x.Empty(got.GetU64SWithDefault())
+			x.Empty(got.GetF64SWithDefault())
+			x.Empty(got.GetBoolsWithDefault())
+			x.Empty(got.GetLevelsWithDefault())
+			x.Empty(got.GetBlobsWithDefault())
+			x.Empty(got.GetSubjectsWithDefault())
+			x.Empty(got.GetTimesWithDefault())
+			x.Empty(got.GetHeldsWithDefault())
+		}
+
+		// And it is a list to whoever appends to it, which JSON `null` is not.
+		doc, err := patch.New("apptest.ListField",
+			patch.Target(patch.Append()).In(patch.Name("strings_with_default")).Insert(patch.Str("a")),
+		)
+		x.NoError(err)
+		_, err = s.ListField().Apply(ctx, pb.ListFieldApplyRequest_builder{Ref: v.Ref(), Patch: doc}.Build())
+		x.NoError(err)
+		x.Equal([]string{"a"}, get().GetStringsWithDefault())
+	})
 }
